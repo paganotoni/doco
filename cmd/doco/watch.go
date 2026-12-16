@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -84,16 +85,18 @@ func watch(docsFolder, dstFolder string) {
 
 // Serve the public folder
 func serve(dstFolder string) error {
-	fs := http.FileServer(http.Dir(dstFolder))
-	http.Handle("/", fs)
-
-	log.Println("> Serving documentation on http://localhost:3000/")
-	err := http.ListenAndServe(":3000", nil)
+	listener, err := net.Listen("tcp", ":3000")
 	if err != nil {
 		return err
 	}
 
-	return nil
+	log.Println("> Serving documentation on http://localhost:3000/")
+	return serveOn(listener, dstFolder)
+}
+
+// serveOn serves the folder on the listener until it is closed.
+func serveOn(listener net.Listener, dstFolder string) error {
+	return http.Serve(listener, http.FileServer(http.Dir(dstFolder)))
 }
 
 // check if a file path is within a directory
