@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -85,5 +86,28 @@ func TestGeneratedSiteIsSelfContained(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestThirdPartyNotices(t *testing.T) {
+	notices, err := os.ReadFile("../THIRD_PARTY_NOTICES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	licenses, err := filepath.Glob("assets/thirdparty/licenses/*.txt")
+	if err != nil || len(licenses) == 0 {
+		t.Fatal("no licenses found", err)
+	}
+
+	for _, file := range licenses {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !bytes.Contains(notices, bytes.TrimSpace(text)) {
+			t.Errorf("THIRD_PARTY_NOTICES.md is missing %s", file)
+		}
 	}
 }
