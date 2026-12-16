@@ -50,6 +50,28 @@ var (
 	)
 )
 
+type docData struct {
+	Config siteConfig
+	Site   *site
+
+	Title       string
+	SectionName string
+	Description string
+	Keywords    string
+	Link        string
+
+	Markdown    []byte
+	Source      string
+	Style       template.CSS
+	CustomStyle template.CSS
+	JS          template.JS
+
+	NextLink  string
+	NextTitle string
+	PrevLink  string
+	PrevTitle string
+}
+
 // Generates the static html files for the site
 // and writes them to the destination folder.
 func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
@@ -57,6 +79,17 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 	err := os.RemoveAll(destination)
 	if err != nil {
 		return err
+	}
+
+	if err := os.MkdirAll(destination, os.ModePerm); err != nil {
+		return err
+	}
+
+	var customStyle template.CSS
+	if css, err := os.ReadFile(filepath.Join(srcFolder, "styles.css")); err == nil {
+		customStyle = template.CSS(css)
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("error reading styles.css: %w", err)
 	}
 
 	// Generate pages for each of the sections and documents inside them
@@ -67,33 +100,13 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 			return err
 		}
 
-		type docData struct {
-			Config siteConfig
-			Site   *site
-
-			Title       string
-			SectionName string
-			Description string
-			Keywords    string
-			Link        string
-
-			Markdown []byte
-			Source   string
-			Style    template.CSS
-			JS       template.JS
-
-			NextLink  string
-			NextTitle string
-			PrevLink  string
-			PrevTitle string
-		}
-
 		for _, doc := range v.Documents {
 			d := docData{
-				Config: conf,
-				Site:   s,
-				Style:  style,
-				JS:     docoJS,
+				Config:      conf,
+				Site:        s,
+				Style:       style,
+				CustomStyle: customStyle,
+				JS:          docoJS,
 
 				Title:       doc.Title,
 				SectionName: v.Name,
@@ -130,6 +143,10 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 		}
 	}
 
+	if err := generateNotFound(srcFolder, destination, s, conf, customStyle); err != nil {
+		return fmt.Errorf("error generating 404 page: %w", err)
+	}
+
 	// Copy assets folder to the destination folder.
 	err = copyDir(filepath.Join(srcFolder, "assets"), filepath.Join(destination, "assets"))
 	if err != nil {
@@ -154,6 +171,60 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 	}
 
 	return nil
+}
+
+// generateNotFound writes a 404.html page to the destination folder unless one
+// was already generated. A _404.md file in srcFolder overrides the default body.
+func generateNotFound(srcFolder, destination string, s *site, conf siteConfig, customStyle template.CSS) error {
+	target := filepath.Join(destination, "404.html")
+	if _, err := os.Stat(target); err == nil {
+		return nil
+	}
+
+	title := "Page not found"
+	markdown := []byte("The page you are looking for does not exist.\n\n[Go back to the home page](/).\n")
+	description := conf.Description
+	keywords := conf.Keywords
+
+	if content, err := os.ReadFile(filepath.Join(srcFolder, "_404.md")); err == nil {
+		doc, err := NewDocument("_404.md", content)
+		if err != nil {
+			return err
+		}
+		meta, err := parseMeta(content)
+		if err != nil {
+			return err
+		}
+		if t, ok := meta["title"].(string); ok && t != "" {
+			title = t
+		}
+		markdown = doc.markdown
+		description = cmp.Or(doc.description, conf.Description)
+		keywords = cmp.Or(doc.keywords, conf.Keywords)
+	}
+
+	notFoundConf := conf
+	notFoundConf.DisableCopyPage = true
+	notFoundConf.DisableTOC = true
+
+	d := docData{
+		Config:      notFoundConf,
+		Site:        s,
+		Style:       style,
+		CustomStyle: customStyle,
+		JS:          docoJS,
+		Title:       title,
+		Description: description,
+		Keywords:    keywords,
+		Markdown:    markdown,
+	}
+
+	var bb bytes.Buffer
+	if err := pageTmpl.Execute(&bb, d); err != nil {
+		return err
+	}
+
+	return os.WriteFile(target, bb.Bytes(), 0o644)
 }
 
 // copyDir copies a directory recursively from src to dst

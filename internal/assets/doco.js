@@ -31,6 +31,7 @@ let doco = {
 
       const box = element("div", { className: "code" });
       const button = element("button", { type: "button", textContent: "Copy" });
+      button.setAttribute("aria-live", "polite");
       button.addEventListener("click", () => copy(text, button));
 
       pre.replaceWith(box);
@@ -53,15 +54,21 @@ let doco = {
   },
 
   setupTheme() {
-    $("#theme-button").addEventListener("click", () => {
+    const button = $("#theme-button");
+    const isDark = () => {
       const root = document.documentElement;
-      const dark = root.dataset.theme
+      return root.dataset.theme
         ? root.dataset.theme === "dark"
         : matchMedia("(prefers-color-scheme: dark)").matches;
+    };
+    const sync = () => button.setAttribute("aria-pressed", String(isDark()));
 
-      root.dataset.theme = dark ? "light" : "dark";
+    sync();
+    button.addEventListener("click", () => {
+      document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+      sync();
       try {
-        localStorage.setItem("doco-theme", root.dataset.theme);
+        localStorage.setItem("doco-theme", document.documentElement.dataset.theme);
       } catch (e) {}
     });
   },
@@ -117,7 +124,13 @@ let doco = {
 
     button.addEventListener("click", () => open(panel.hidden));
     panel.addEventListener("click", (e) => e.target.closest("a") && open(false));
-    addEventListener("keydown", (e) => e.key === "Escape" && open(false));
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !panel.hidden) {
+        const restore = panel.contains(document.activeElement);
+        open(false);
+        if (restore) button.focus();
+      }
+    });
   },
 
   setupMobileMenu() {
@@ -133,7 +146,13 @@ let doco = {
       open(!side.classList.contains("open"));
     });
     document.addEventListener("click", (e) => !side.contains(e.target) && open(false));
-    addEventListener("keydown", (e) => e.key === "Escape" && open(false));
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && side.classList.contains("open")) {
+        const restore = side.contains(document.activeElement);
+        open(false);
+        if (restore) button.focus();
+      }
+    });
   },
 
   setupImages() {
@@ -142,7 +161,9 @@ let doco = {
 
     document.querySelectorAll("#htmlcontainer img").forEach((image) => {
       image.addEventListener("click", () => {
-        zoom.querySelector("img").src = image.src;
+        const preview = zoom.querySelector("img");
+        preview.src = image.src;
+        preview.alt = image.alt || "";
         zoom.showModal();
       });
     });
@@ -249,8 +270,14 @@ let doco = {
     select(index) {
       doco.search.selected = index;
       document.querySelectorAll("#search-results a").forEach((link, i) => {
-        link.classList.toggle("selected", i === index);
-        if (i === index) link.scrollIntoView({ block: "nearest" });
+        const selected = i === index;
+        link.classList.toggle("selected", selected);
+        if (selected) {
+          link.setAttribute("aria-current", "true");
+          link.scrollIntoView({ block: "nearest" });
+        } else {
+          link.removeAttribute("aria-current");
+        }
       });
     },
   },

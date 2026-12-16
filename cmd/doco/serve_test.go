@@ -56,7 +56,7 @@ func TestServe(t *testing.T) {
 		{"/assets/doco/fonts.css", "text/css", "@font-face", 200},
 		{"/assets/doco/highlight.min.js", "text/javascript", "hljs", 200},
 		{"/assets/doco/fonts/SourceSans3VF-Upright.ttf.woff2", "font/woff2", "wOF2", 200},
-		{"/missing.html", "text/plain", "404", 404},
+		{"/missing.html", "text/html", "Page not found", 404},
 	} {
 		status, contentType, body, err := get(url + c.path)
 		if err != nil {
