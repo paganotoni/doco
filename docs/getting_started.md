@@ -13,14 +13,14 @@ Below are some examples on how to download depending on your OS and architecture
 
 ### On Mac
 ```sh
-$ curl -OL https://github.com/paganotoni/doco/releases/latest/doco_Darwin_arm64.tar.gz
+$ curl -OL https://github.com/paganotoni/doco/releases/latest/download/doco_Darwin_arm64.tar.gz
 $ tar -xvzf doco_Darwin_arm64.tar.gz
 $ mv doco /usr/local/bin/doco
 ```
 
 ### On Linux
 ```sh
-$ wget https://github.com/paganotoni/doco/releases/latest/doco_Linux_x86_64.tar.gz
+$ wget https://github.com/paganotoni/doco/releases/latest/download/doco_Linux_x86_64.tar.gz
 $ tar -xvzf doco_Linux_x86_64.tar.gz
 $ sudo mv doco /usr/local/bin/doco
 ```
@@ -58,7 +58,8 @@ This, will create the `docs` folder with a few files:
 
 - _meta.md
 - index.md
-- getting_started/getting_started.md
+- getting_started.md
+- assets/, with the logo, favicon and a preview image
 
 
 ## Browse the documentation

@@ -1,36 +1,28 @@
 ---
+title: Sidebar
 index: 2
 ---
 
-The sidebar contains three elements:
-
-1. The search component
-2. The quick links
-3. The navigation
+The sidebar holds the logo, your quick links and the navigation of your site.
 
 ![Side Bar](../assets/sidebar.png "Side Bar")
 
-Let's go over each of these:
+## Logo
 
-##### Search component
+Set with `logo`. Use `logo.dark_src` when your logo is hard to read on the dark theme.
 
-The search component is composed of a button (on top of the sidebar) that triggers a search box. The search box looks in the entire documentation site and display the results in its modal. 
+## Quick links
 
-![Search Component](../assets/search.png "Search Component")
+Optional links listed above the navigation, set with `quick_links`. Each one has a `text`, a `link` and an `icon` from [Google's Material Symbols](https://fonts.google.com/icons).
 
-The search bar can be triggered by clicking on the search button or by pressing `Ctrl + K` on the keyboard.
+## Navigation
 
-##### Quick links
+The navigation is generated from your files and folders:
 
-The quick links are a list of links that are displayed on the sidebar. They are generated from the `quick_links` field in the root `_meta.md` file. It is a list of links that can be used to link to internal resources. Some examples could be:
+- Each folder is a group, named after the folder.
+- Pages in the root folder come without a heading, unless you set `root_title`.
+- Groups can be opened and closed by the reader.
+- Navigation has **one level**: folders and the pages inside them.
+- Files starting with an underscore, such as `_meta.md`, are not pages.
 
-- Link to the getting started page (`/getting_started.html`)
-- Link to the installation page (`/installation.html`)
-
-Quicklinks show on the sidebar and on the search modal. They are a great way to link to important pages in your documentation.
-
-##### Navigation
-
-The navigation is a list of links to the pages in your site. It is generated automatically from the pages in your site. It  creates **one level** of navigation based on folders and pages inside. Files starting with underscore (p.e. _meta.md) are ignored by the navigation builder.
-
-
+See [Navigation Order](/customization/navigation.html) to sort, rename or collapse groups.

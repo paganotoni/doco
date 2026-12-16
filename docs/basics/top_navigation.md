@@ -3,40 +3,41 @@ title: Top navigation bar
 index: 1
 ---
 
-The top navigation bar is a list of links to the pages in your site. It is generated automatically from the pages in your site.
+The top bar stays visible while the reader scrolls.
 
 ![Top Navigation Bar](../assets/top-bar.png "Top Bar")
 
-It contains (left to right):
-- The logo of the site
-- The announcement bar
-- The external links 
-- The project github link
+It contains, from left to right:
 
-So lets talk about each of these:
+- The search button
+- The announcement, if you set one
+- Your external links
+- The call to action button, if you set one
+- The theme switch
+- The GitHub link
 
-##### Logo
+The logo is at the top of the sidebar. On screens narrower than 960px it moves to the top bar, and the links move into the sidebar drawer.
 
-The logo is the image that appears on the top left of the site. It is generated from the `logo` field in the root `_meta.md` file. It can be customized there. It links to the root of the documentation site.
+## Search
 
-##### Announcement bar
-This is an optional field that can be added to the root `_meta.md` file. It is a markdown field that can be used to display an announcement on the top of the website. Some examples could be:
+Open the search with its button, or with `Ctrl + K` (`⌘ + K` on macOS).
 
-- Link to the patreon page
-- Link to the slack channel
-- New version announcement
-- New feature announcement
-- etc.
+![Search](../assets/search.png "Search")
 
-##### External links
+It looks for the exact text you type in the titles and content of every page, ignoring case. Title matches are listed first, and matches in the content show the surrounding text. Use the arrow keys to move, `Enter` to open a page and `Esc` to close.
 
-This section allows to define some external links as needed. External links come from the `external_links` field in the root `_meta.md` file. It is a list of links that can be used to link to external resources. Some examples could be:
+## Announcement
 
-- Link to the website (`yourproject.com`)
-- Link to the merchandize page (`shop.yourproject.com`)
-- Link to related products (`other.yourproject.com`)
+A short optional link next to the search button, set with `announcement`. Use it for a new version, a community chat or a new feature. It is hidden on screens narrower than 1180px.
 
-Consider that links are added right to left. So the first link will be the rightmost link in the top bar.
+## External links
 
-##### Project github link
-As the name indicates, this is a link to the github page of the project. It is generated from the `github` field in the root `_meta.md` file. It can be customized there. It links to the root of the documentation site.
+Links set with `external_links`, shown in the order you define them. A link to `/` is highlighted as the current section.
+
+## Call to action
+
+A highlighted button set with `cta`, for the one thing you most want readers to do.
+
+## GitHub link
+
+Set with `github`. When it is not set, it points to the Doco repository.

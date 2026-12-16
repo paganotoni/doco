@@ -55,3 +55,7 @@ jobs:
 ```
 
 This will trigger a build every time you push to the `main` branch. If you want to trigger a build on a different branch you can change the `branches` section of the `on` property. After you've added the file, commit it to your repository and github will take care of deploying it.
+
+## Serve from the root of a domain
+
+The links and the search of a Doco site start at `/`, so publish it at the root of a domain or subdomain. It won't work under a path such as `example.com/docs/`.
