@@ -15,8 +15,6 @@ func TestHorizontalRuleKeepsContent(t *testing.T) {
 }
 
 func TestFolderArgumentSpelling(t *testing.T) {
-	knownBug(t, "a trailing slash in --folder breaks every link")
-
 	src := project(t, map[string]string{"index.md": "Home"})
 	for _, folder := range []string{src + string(filepath.Separator), src} {
 		s, err := NewSite(folder, siteConfig{})

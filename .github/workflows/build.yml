@@ -14,12 +14,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  Build:
+  build:
     name: build docs
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Setup Pages
@@ -38,6 +35,15 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "public"
+
+  deploy:
+    name: deploy docs
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

@@ -62,7 +62,7 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 	// Generate pages for each of the sections and documents inside them
 	// and write them to the destination folder.
 	for _, v := range s.Sections {
-		err := os.MkdirAll(filepath.Join(destination, v.path), os.ModePerm)
+		err := os.MkdirAll(filepath.Join(destination, filepath.FromSlash(v.path)), os.ModePerm)
 		if err != nil {
 			return err
 		}
@@ -122,7 +122,7 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 				return err
 			}
 
-			f := filepath.Join(destination, doc.FileName())
+			f := filepath.Join(destination, filepath.FromSlash(doc.FileName()))
 			err = os.WriteFile(f, bb.Bytes(), 0o644)
 			if err != nil {
 				return err
@@ -164,7 +164,11 @@ func copyDir(src string, dst string) error {
 		if err != nil {
 			return err
 		}
-		dstPath := filepath.Join(dst, path[len(src):])
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		dstPath := filepath.Join(dst, rel)
 		if info.IsDir() {
 			return os.MkdirAll(dstPath, info.Mode())
 		}

@@ -54,7 +54,7 @@ func initialize(folder string, stdout io.Writer) error {
 		defer f.Close()
 
 		// Create file
-		file, err := os.Create(folder + "/" + v)
+		file, err := os.Create(filepath.Join(folder, filepath.FromSlash(v)))
 		if err != nil {
 			return fmt.Errorf("error creating file %s: %w", v, err)
 		}
