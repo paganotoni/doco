@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/yuin/goldmark"
-
+	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"go.abhg.dev/goldmark/anchor"
 )
@@ -39,6 +39,7 @@ var (
 		),
 
 		goldmark.WithExtensions(
+			extension.GFM,
 			// anchor is used to generate anchor links for headings
 			// in the markdown file.
 			&anchor.Extender{

@@ -101,6 +101,30 @@ body {
     @apply text-gray-500 no-underline;
 }
 
+#htmlcontainer table {
+    @apply w-full border-collapse mb-6 text-base border border-gray-200;
+}
+
+#htmlcontainer thead {
+    @apply bg-gray-100;
+}
+
+#htmlcontainer th {
+    @apply font-semibold text-left px-4 py-2.5 border-b border-gray-200 text-gray-900;
+}
+
+#htmlcontainer td {
+    @apply px-4 py-2.5 border-b border-gray-200 align-top;
+}
+
+#htmlcontainer tbody tr:last-child td {
+    @apply border-b-0;
+}
+
+#htmlcontainer tbody tr:nth-child(even) {
+    @apply bg-gray-50;
+}
+
 #desktop-navigation h3 {
     @apply text-[#2D31A6];
 }
