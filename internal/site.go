@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -22,22 +23,22 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 		Sections: sections{},
 	}
 
-	err := filepath.Walk(folder, func(path string, d os.FileInfo, err error) error {
+	err := filepath.Walk(folder, func(p string, d os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 
 		// Ignore directories, files that don't have the .md extension
 		// and files that start with an underscore.
-		if d.IsDir() || filepath.Ext(path) != ".md" || strings.HasPrefix(filepath.Base(path), "_") {
+		if d.IsDir() || filepath.Ext(p) != ".md" || strings.HasPrefix(filepath.Base(p), "_") {
 			return nil
 		}
 
-		if slices.Contains(conf.Ignore, path) {
+		if slices.Contains(conf.Ignore, p) {
 			return nil
 		}
 
-		f, err := os.Open(path)
+		f, err := os.Open(p)
 		if err != nil {
 			return err
 		}
@@ -47,18 +48,23 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 			return err
 		}
 
-		path = strings.TrimPrefix(path, folder+"/")
-		doc, err := NewDocument(path, bb)
+		rel, err := filepath.Rel(folder, p)
 		if err != nil {
-			return fmt.Errorf("error parsing %v: %w", path, err)
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+
+		doc, err := NewDocument(rel, bb)
+		if err != nil {
+			return fmt.Errorf("error parsing %v: %w", rel, err)
 		}
 
-		return site.Add(path, doc)
+		return site.Add(rel, doc)
 	})
 
 	// Adding indexes to the sections
 	for i, v := range site.Sections {
-		metaFile := filepath.Join(folder, v.path, "_meta.md")
+		metaFile := filepath.Join(folder, filepath.FromSlash(v.path), "_meta.md")
 
 		f, err := os.Open(metaFile)
 		if err == nil {
@@ -162,9 +168,12 @@ func (s *site) SearchData() []map[string]any {
 	return result
 }
 
-func (s *site) Add(path string, doc document) error {
+func (s *site) Add(docPath string, doc document) error {
+	docPath = filepath.ToSlash(strings.ReplaceAll(docPath, `\`, "/"))
+	dir := path.Dir(docPath)
+
 	// humanizing section name
-	secName := filepath.Base(filepath.Dir(path))
+	secName := path.Base(dir)
 	secName = strings.ReplaceAll(secName, "-", " ")
 	secName = strings.ReplaceAll(secName, "_", " ")
 	secName = cases.Title(language.English).String(secName)
@@ -189,7 +198,7 @@ func (s *site) Add(path string, doc document) error {
 
 	sec := section{
 		Name: secName,
-		path: filepath.Dir(path),
+		path: dir,
 	}
 
 	doc.section = &sec

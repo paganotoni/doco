@@ -154,8 +154,6 @@ func TestServeCommand(t *testing.T) {
 }
 
 func TestServeReportsBusyPort(t *testing.T) {
-	knownBug(t, "the error of serve is ignored, the command exits silently")
-
 	// Either this listener or some other program holds the port
 	if listener, err := net.Listen("tcp", ":3000"); err == nil {
 		defer listener.Close()
@@ -167,5 +165,12 @@ func TestServeReportsBusyPort(t *testing.T) {
 	out, _ := command(dir, "serve").CombinedOutput()
 	if !strings.Contains(string(out), "address already in use") {
 		t.Errorf("expected the reason in the output: %s", out)
+	}
+}
+
+func TestServeReportsMissingDocsFolder(t *testing.T) {
+	out, _ := command(t.TempDir(), "serve").CombinedOutput()
+	if !strings.Contains(string(out), "docs folder does not exist") {
+		t.Errorf("expected missing docs folder error in output: %s", out)
 	}
 }

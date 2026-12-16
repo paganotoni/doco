@@ -48,10 +48,15 @@ func main() {
 
 		fmt.Println("Initialized docs folder")
 	case "serve":
-		build(docsFolder, dstFolder)
+		if err := build(docsFolder, dstFolder); err != nil {
+			fmt.Println("ERROR:", err)
+			return
+		}
 
 		go watch(docsFolder, dstFolder)
-		serve(dstFolder)
+		if err := serve(dstFolder); err != nil {
+			fmt.Println("ERROR:", err)
+		}
 	case "help":
 		printHelp(os.Stdout)
 	default:

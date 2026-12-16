@@ -129,3 +129,20 @@ func TestInvalidFrontMatter(t *testing.T) {
 		t.Error("expected an error")
 	}
 }
+
+func TestAddNormalizesWindowsPaths(t *testing.T) {
+	s := &site{}
+	doc, err := NewDocument("intro.md", []byte("# Intro\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Add(`guides\intro.md`, doc); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Documents()[0].Link(); got != "guides/intro.html" {
+		t.Errorf("expected link guides/intro.html, got %q", got)
+	}
+	if got := s.Sections[0].Name; got != "Guides" {
+		t.Errorf("expected section Guides, got %q", got)
+	}
+}
