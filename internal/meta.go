@@ -3,7 +3,7 @@ package internal
 import (
 	"regexp"
 
-	yaml "gopkg.in/yaml.v3"
+	yaml "go.yaml.in/yaml/v4"
 )
 
 func parseMeta(doc []byte) (t map[string]interface{}, err error) {
