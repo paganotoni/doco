@@ -1,0 +1,171 @@
+package main
+
+import (
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// startServer serves the folder on a free port and returns its address.
+func startServer(t *testing.T, public string) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+
+	go serveOn(listener, public)
+
+	return "http://" + listener.Addr().String()
+}
+
+func get(url string) (status int, contentType, body string, err error) {
+	client := http.Client{Timeout: time.Second}
+	res, err := client.Get(url)
+	if err != nil {
+		return 0, "", "", err
+	}
+	defer res.Body.Close()
+
+	content, err := io.ReadAll(res.Body)
+
+	return res.StatusCode, res.Header.Get("Content-Type"), string(content), err
+}
+
+func TestServe(t *testing.T) {
+	docs, public := newProject(t), filepath.Join(t.TempDir(), "public")
+	if err := build(docs, public); err != nil {
+		t.Fatal(err)
+	}
+	url := startServer(t, public)
+
+	for _, c := range []struct {
+		path, contentType, contains string
+		status                      int
+	}{
+		{"/", "text/html", "<title>", 200},
+		{"/getting_started.html", "text/html", "Getting Started", 200},
+		{"/index.json", "application/json", `"link":"index.html"`, 200},
+		{"/assets/doco/fonts.css", "text/css", "@font-face", 200},
+		{"/assets/doco/highlight.min.js", "text/javascript", "hljs", 200},
+		{"/assets/doco/fonts/SourceSans3VF-Upright.ttf.woff2", "font/woff2", "wOF2", 200},
+		{"/missing.html", "text/plain", "404", 404},
+	} {
+		status, contentType, body, err := get(url + c.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status != c.status {
+			t.Errorf("%s: expected status %d, got %d", c.path, c.status, status)
+		}
+		if !strings.HasPrefix(contentType, c.contentType) {
+			t.Errorf("%s: expected %s, got %s", c.path, c.contentType, contentType)
+		}
+		if !strings.Contains(body, c.contains) {
+			t.Errorf("%s: expected the body to contain %q", c.path, c.contains)
+		}
+	}
+}
+
+func TestServeDoesNotLeaveTheFolder(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "secret.txt"), []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	public := filepath.Join(root, "public")
+	if err := os.Mkdir(public, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	url := startServer(t, public)
+
+	for _, path := range []string{"/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt"} {
+		_, _, body, err := get(url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(body, "secret\n") || body == "secret" {
+			t.Errorf("%s reached a file outside the folder", path)
+		}
+	}
+}
+
+// command prepares the doco command to run in dir.
+func command(dir string, args ...string) *exec.Cmd {
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "DOCO_RUN_MAIN=1")
+
+	return cmd
+}
+
+// TestServeCommand needs port 3000, which the command always uses.
+func TestServeCommand(t *testing.T) {
+	probe, err := net.Listen("tcp", ":3000")
+	if err != nil {
+		t.Skip("port 3000 is in use: ", err)
+	}
+	probe.Close()
+
+	dir := t.TempDir()
+	doco(t, dir, "init")
+
+	cmd := command(dir, "serve")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cmd.Process.Kill()
+		cmd.Wait()
+	})
+
+	// shows waits for the page to have the content, writing it until then as
+	// the watcher may not be ready for the first change.
+	shows := func(content string, write bool) bool {
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			if write {
+				if err := os.WriteFile(filepath.Join(dir, "docs", "index.md"), []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			time.Sleep(100 * time.Millisecond)
+
+			if _, _, body, err := get("http://localhost:3000/"); err == nil && strings.Contains(body, content) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	if !shows("Introducing Doco", false) {
+		t.Fatal("expected the built site to be served")
+	}
+	if !shows("edited while serving", true) {
+		t.Error("expected the change to be served")
+	}
+}
+
+func TestServeReportsBusyPort(t *testing.T) {
+	knownBug(t, "the error of serve is ignored, the command exits silently")
+
+	// Either this listener or some other program holds the port
+	if listener, err := net.Listen("tcp", ":3000"); err == nil {
+		defer listener.Close()
+	}
+
+	dir := t.TempDir()
+	doco(t, dir, "init")
+
+	out, _ := command(dir, "serve").CombinedOutput()
+	if !strings.Contains(string(out), "address already in use") {
+		t.Errorf("expected the reason in the output: %s", out)
+	}
+}
