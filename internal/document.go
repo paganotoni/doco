@@ -7,10 +7,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/yuin/goldmark/parser"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 )
 
 var (
@@ -41,7 +40,7 @@ func NewDocument(path string, content []byte) (document, error) {
 		title = filepath.Base(title)                             // remove the path
 		title = strings.ReplaceAll(title, "-", " ")              // remove dashes
 		title = strings.ReplaceAll(title, "_", " ")              // remove underscores
-		title = cases.Title(language.English).String(title)
+		title = titleCase(title)
 	}
 
 	index, ok := meta["index"].(int)
@@ -130,3 +129,24 @@ type documents []document
 func (d documents) Len() int           { return len(d) }
 func (d documents) Less(i, j int) bool { return d[i].index < d[j].index }
 func (d documents) Swap(i, j int)      { d[i], d[j] = d[j], d[i] }
+
+// titleCase capitalizes the first rune of each word and lowercases the rest.
+func titleCase(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	inWord := false
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if !inWord {
+				b.WriteRune(unicode.ToTitle(r))
+				inWord = true
+			} else {
+				b.WriteRune(unicode.ToLower(r))
+			}
+		} else {
+			b.WriteRune(r)
+			inWord = false
+		}
+	}
+	return b.String()
+}

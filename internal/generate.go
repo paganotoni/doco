@@ -13,9 +13,11 @@ import (
 	"strings"
 
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
-	"go.abhg.dev/goldmark/anchor"
+	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 var (
@@ -37,19 +39,13 @@ var (
 	mparser = goldmark.New(
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(), // read note
+			parser.WithASTTransformers(
+				util.Prioritized(headingAnchorTransformer{}, 100),
+			),
 		),
 
 		goldmark.WithExtensions(
 			extension.GFM,
-			// anchor is used to generate anchor links for headings
-			// in the markdown file.
-			&anchor.Extender{
-				Texter: anchor.Text("#"),
-				Attributer: anchor.Attributes{
-					"class": "heading-anchor",
-					"alt":   "Link to this section",
-				},
-			},
 		),
 	)
 )
@@ -213,4 +209,36 @@ func htmlFromMarkdown(m []byte) template.HTML {
 	}
 
 	return template.HTML(buf.String())
+}
+
+// headingAnchorTransformer appends a "#" anchor link to every heading with an id.
+type headingAnchorTransformer struct{}
+
+func (headingAnchorTransformer) Transform(doc *ast.Document, _ text.Reader, _ parser.Context) {
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		h, ok := n.(*ast.Heading)
+		if !ok {
+			return ast.WalkContinue, nil
+		}
+		id, ok := h.AttributeString("id")
+		if !ok {
+			return ast.WalkSkipChildren, nil
+		}
+		idBytes, ok := id.([]byte)
+		if !ok || len(idBytes) == 0 {
+			return ast.WalkSkipChildren, nil
+		}
+		link := ast.NewLink()
+		link.Destination = append([]byte("#"), idBytes...)
+		link.Title = []byte("Link to this section")
+		link.SetAttributeString("class", []byte("heading-anchor"))
+		link.AppendChild(link, ast.NewString([]byte("#")))
+
+		h.AppendChild(h, ast.NewString([]byte(" ")))
+		h.AppendChild(h, link)
+		return ast.WalkSkipChildren, nil
+	})
 }

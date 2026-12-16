@@ -13,7 +13,7 @@ func TestMarkdownRendering(t *testing.T) {
 		want, unwanted []string
 	}{
 		{"front matter is removed", "---\ntitle: Secret\n---\nBody", []string{"<p>Body</p>"}, []string{"Secret"}},
-		{"headings get ids and anchors", "## Some Title", []string{`<h2 id="some-title">`, `class="heading-anchor"`}, nil},
+		{"headings get ids and anchors", "## Some Title", []string{`<h2 id="some-title">Some Title <a href="#some-title" title="Link to this section" class="heading-anchor">#</a></h2>`}, nil},
 		{"code keeps its language", "```sh\nls\n```", []string{`<code class="language-sh">`}, nil},
 		{"strikethrough", "~~old~~", []string{"<del>old</del>"}, nil},
 		{"task lists", "- [x] done", []string{`type="checkbox"`}, nil},
