@@ -12,40 +12,45 @@ favicon: "/assets/favicon.png"
 
 logo:
   src: "/assets/logo.png"
+  # Used instead of src on the dark theme
+  dark_src: "/assets/logo-dark.png"
   link: "/"
 
+# Accent color of the site
+theme:
+  color: "#2d31a6"
 
-# Announcement is shown on the top of the site
-# next to the site logo
-announcement:
-  text: "Check our Github repository."
-  link: "https://github.com/paganotoni/doco"
+# Sidebar heading for the pages in the root folder
+root_title: "Start"
 
-# Social links are shown on the top right of the site
-# next to the CTA button.
+# Link to the Github repository, shown on the top right of the site
 github: "https://github.com/paganotoni/doco"
 
 # External links go in the top navigation bar.
 external_links:
-  - text: "Documentation"
+  - text: "Docs"
     link: "/"
+  - text: "Changelog"
+    link: "https://github.com/paganotoni/doco/releases"
 
-# QuickLinks go on top of the left navigation bar and
-# show on the quick search modal by default.
-quick_links:
-  - text: "Documentation"
-    link: "/"
-    # Icons use google material icons
-    icon: "menu_book"
-  - text: "Repository"
-    link: "https://github.com/paganotoni/doco"
-    icon: "code"
+# CTA button shows on the top bar.
+cta:
+  text: "Install"
+  link: "/getting_started.html"
 
+# Page features, both are enabled by default
+copy_page: true
+toc: true
 
-# CTA button shows on the top right of the site.
-# cta:
-#  text: "Star on Github"
-#  link: "https://github.com/paganotoni/doco"
+# Optional:
+# announcement:
+#   text: "Check our Github repository."
+#   link: "https://github.com/paganotoni/doco"
+# quick_links:
+#   - text: "Repository"
+#     link: "https://github.com/paganotoni/doco"
+#     # Icons use google material icons
+#     icon: "code"
 
 # Shows on each of the documentation pages
 # $YEAR is replaced with the current year.

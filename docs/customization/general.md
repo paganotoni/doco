@@ -2,23 +2,55 @@
 index: 2
 title: General Options
 ---
-Probably the starting point for customization are the general options. These options are used to configure the documentation site and make it look like your own. The following options are available:
+
+General options name your site and give it your brand. They go in the root [`_meta.md` file](/customization/meta_file.html).
+
+## Site details
 
 ```yml
 name: Doco
 description: Doco is a CLI tool to generate static documentation websites from markdown files.
 keywords: keywords,for,seo
-index: -1
 favicon: /assets/favicon.png
-copy: © $YEAR Doco
-github: https://github.com/paganotoni/doco
+ogimage: /assets/og.png
+copy: "© $YEAR Doco"
+index: -1
 ```
 
-Below is a description of each of the options:
+- **name**: Name of the site, shown in the browser tab next to the page title.
+- **description** and **keywords**: Used in the meta tags of pages that don't set their own.
+- **favicon**: Icon of the browser tab.
+- **ogimage**: Image shown when a page is shared. The social meta tags are only added when it is set.
+- **copy**: Footer text. `$YEAR` is replaced with the current year.
+- **index**: Position of the root pages among the sidebar groups.
 
-- **name**: The name of the website, is used on the pages description and in the meta tags.
-- **description**: The description of the website, is used on the pages description and in the meta tags.
-- **keywords**: The keywords of the website, is used on the pages description and in the meta tags.
-- **index**: Defines where the pages in the root will be positioned.
-- **favicon**: The favicon of the website, is used on the pages description and in the meta tags.
-- **copy**: The copy of the website, is used on the pages description and in the meta tags.
+## Brand
+
+```yml
+logo:
+  src: /assets/logo.png
+  dark_src: /assets/logo-dark.png
+  link: /
+theme:
+  color: "#2d31a6"
+```
+
+- **logo.src**: Your logo.
+- **logo.dark_src**: Logo used on the dark theme. Defaults to `logo.src`.
+- **theme.color**: Accent color, as a hex value or a color name. The dark theme uses a lighter shade of it.
+
+## Layout
+
+```yml
+cta:
+  text: Install
+  link: /getting_started.html
+root_title: Start
+copy_page: true
+toc: true
+```
+
+- **cta**: Highlighted button in the top bar.
+- **root_title**: Sidebar heading for the pages in the root folder. Without it they are listed with no heading.
+- **copy_page**: Shows a button that copies the page as markdown. Enabled by default.
+- **toc**: Shows the "On this page" list of headings. Enabled by default.

@@ -34,13 +34,20 @@ func initialize(folder string, stdout io.Writer) error {
 		"index.md",
 		"getting_started.md",
 		"assets/logo.png",
+		"assets/logo-dark.png",
 		"assets/favicon.png",
 		"assets/preview.png",
 		"_meta.md",
 	}
 
 	for _, v := range files {
-		f, err := docs.InitFiles.Open(v)
+		// The starter configuration differs from the one of doco's own site
+		source := v
+		if v == "_meta.md" {
+			source = "_init_meta.md"
+		}
+
+		f, err := docs.InitFiles.Open(source)
 		if err != nil {
 			return fmt.Errorf("error opening file %s: %w", v, err)
 		}

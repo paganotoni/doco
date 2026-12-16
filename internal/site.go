@@ -79,6 +79,13 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 				continue
 			}
 
+			// Folder names don't always make good titles, allow overriding them
+			if title, ok := meta["title"].(string); ok && site.Sections[i].path != "." {
+				site.Sections[i].Name = title
+			}
+
+			site.Sections[i].Collapsed, _ = meta["collapsed"].(bool)
+
 			var ok bool
 			site.Sections[i].index, ok = meta["index"].(int)
 			if !ok {
@@ -147,7 +154,7 @@ func (s *site) SearchData() []map[string]any {
 				"title":   doc.Title,
 				"section": sec.Name,
 				"link":    doc.Link(),
-				"content": doc.Tokens(),
+				"content": doc.Text(),
 			})
 		}
 	}
@@ -199,7 +206,17 @@ type section struct {
 	path  string
 	index int
 
+	// Collapsed sections start closed in the sidebar
+	Collapsed bool
+
 	Documents documents
+}
+
+// Contains tells if the section has the document with the given link.
+func (s section) Contains(link string) bool {
+	return slices.ContainsFunc(s.Documents, func(d document) bool {
+		return d.Link() == link
+	})
 }
 
 func (s *section) String() string {

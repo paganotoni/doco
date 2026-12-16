@@ -16,7 +16,11 @@ builds:
       - "6"
       - "7"
 archives:
-  - name_template: >-
+  - files:
+      - LICENSE
+      - README.md
+      - THIRD_PARTY_NOTICES.md
+    name_template: >-
       doco_
       {{- title .Os }}_
       {{- if eq .Arch "amd64" }}x86_64

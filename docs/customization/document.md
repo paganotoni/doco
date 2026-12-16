@@ -2,7 +2,7 @@
 index: 6
 ---
 
-Beyond general customization, Doco allows to setup some document specific configurations through the meta block in the document. This block is a yaml block that can be added to the top of the document and it is used to customize the document. It looks like this:
+Each page can have its own settings, in a YAML block at the top of the file:
 
 ```yml
 ---
@@ -13,16 +13,18 @@ index: 2
 ---
 ```
 
-When these values are not stablished doco will apply defaults or fallback to the global configuration. The following sections will explain each of the options available in the meta block.
-
 ### Title
-The title of the document, is used on the pages title and in the meta tags. When this is not set at the page level it will fallback to the global configuration.
 
-### Description 
-The description of the document, is used on the pages description and in the meta tags when this is not set at the page level it will fallback to the global configuration.
+Shown as the heading of the page, in the sidebar and in the browser tab. When not set, it comes from the file name: `getting_started.md` becomes "Getting Started".
 
-### Keywords 
-The keywords of the document, is used on the pages description and in the meta tags. When this is not set at the page level it will fallback to the global configuration.
+### Description
 
-### Index 
-Defines where the document will be positioned in the navigation. When not set it defaults to 10k so the documents will show at the end of the navigation.
+Used in the meta tags of the page. When not set, the site's description is used.
+
+### Keywords
+
+Used in the meta tags of the page. When not set, the site's keywords are used.
+
+### Index
+
+Position of the page within its group. Pages without it go at the end.

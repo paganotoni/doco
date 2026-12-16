@@ -31,6 +31,16 @@ type siteConfig struct {
 	Keywords    string
 	Github      string // Github link to display, empty means no link
 
+	// RootTitle is the sidebar heading for the pages in the root folder,
+	// empty means they are listed without a heading.
+	RootTitle  string
+	ThemeColor string // Accent color, empty means the default
+
+	// Page features, both are enabled by default
+	DisableCopyPage bool
+	DisableTOC      bool
+
+	CTA           Link // Button shown in the top bar
 	Logo          Link
 	Announcement  Link
 	ExternalLinks []Link
@@ -47,6 +57,9 @@ type Link struct {
 	Link     string
 	Icon     string
 	ImageSrc string
+
+	// DarkImageSrc is used instead of ImageSrc on the dark theme
+	DarkImageSrc string
 }
 
 // loadConfigFile reads the configuration file from the given folder
@@ -102,6 +115,27 @@ func parseConfig(content []byte) (siteConfig, error) {
 	if logo, ok := meta["logo"].(map[string]any); ok {
 		c.Logo.ImageSrc = def(logo["src"], "")
 		c.Logo.Link = def(logo["link"], "")
+		c.Logo.DarkImageSrc = def(logo["dark_src"], "")
+	}
+
+	c.RootTitle = def(meta["root_title"], "")
+
+	if theme, ok := meta["theme"].(map[string]any); ok {
+		c.ThemeColor = def(theme["color"], "")
+	}
+
+	if enabled, ok := meta["copy_page"].(bool); ok {
+		c.DisableCopyPage = !enabled
+	}
+
+	if enabled, ok := meta["toc"].(bool); ok {
+		c.DisableTOC = !enabled
+	}
+
+	// Parse the top bar button
+	if cta, ok := meta["cta"].(map[string]any); ok {
+		c.CTA.Text = def(cta["text"], "")
+		c.CTA.Link = def(cta["link"], "")
 	}
 
 	// Parse announcement configuration

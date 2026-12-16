@@ -1,5 +1,5 @@
 ---
-Title: Serve
+title: Serve
 index: 2
 ---
 
@@ -11,3 +11,5 @@ $ doco serve
 2024/01/19 13:46:16 > Serving documentation on http://localhost:3000/
 2024/01/19 13:46:20 > docs/the_cli/build.md changed, documentation rebuilt.
 ```
+
+Changes to the pages show after reloading the browser.

@@ -22,3 +22,9 @@ ERROR: docs folder does not exist, aborting build
 ```
 
 The `--folder` parameter is optional and it will be used to set the name of the documentation folder. If the folder is not provided, it will default to `docs`. The `--output` parameter is optional and it will be used to set the name of the output folder. If the output folder is not provided, it will default to `public`.
+
+The output folder is deleted and created again on every build, so don't keep other files in it.
+
+## No external dependencies
+
+The generated site doesn't load anything from other servers. The fonts, the syntax highlighter and the icons ship with `doco` and are written to `assets/doco` in the output folder, along with their licences. Images and embeds that you link from your own pages are left as they are.
