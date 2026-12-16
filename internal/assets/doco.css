@@ -58,6 +58,8 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
 button:hover { border-color: var(--brand); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 8px 16px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; border-radius: 8px; }
+.skip-link:focus { top: 12px; }
 [hidden] { display: none !important; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--display); line-height: 1.2; text-wrap: balance; margin: 0; }
 kbd { font: 600 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }

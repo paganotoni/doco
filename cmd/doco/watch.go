@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -96,7 +97,27 @@ func serve(dstFolder string) error {
 
 // serveOn serves the folder on the listener until it is closed.
 func serveOn(listener net.Listener, dstFolder string) error {
-	return http.Serve(listener, http.FileServer(http.Dir(dstFolder)))
+	fs := http.FileServer(http.Dir(dstFolder))
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cleaned := path.Clean("/" + r.URL.Path)
+		f, err := http.Dir(dstFolder).Open(cleaned)
+		if err != nil {
+			if os.IsNotExist(err) {
+				if page, readErr := os.ReadFile(filepath.Join(dstFolder, "404.html")); readErr == nil {
+					w.Header().Set("Content-Type", "text/html; charset=utf-8")
+					w.WriteHeader(http.StatusNotFound)
+					_, _ = w.Write(page)
+					return
+				}
+			}
+		} else {
+			f.Close()
+		}
+
+		fs.ServeHTTP(w, r)
+	})
+
+	return http.Serve(listener, handler)
 }
 
 // check if a file path is within a directory

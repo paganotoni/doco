@@ -54,3 +54,25 @@ toc: true
 - **root_title**: Sidebar heading for the pages in the root folder. Without it they are listed with no heading.
 - **copy_page**: Shows a button that copies the page as markdown. Enabled by default.
 - **toc**: Shows the "On this page" list of headings. Enabled by default.
+
+## Custom styles
+
+To override Doco's default styles, create a `styles.css` file at the root of your documentation folder. Doco embeds it after the default theme on every generated page, so you only need to write the rules or CSS variables you want to change:
+
+```css
+:root {
+  --accent: #0f766e;
+  --bg: #fffdf9;
+  --side-w: 290px;
+}
+
+#sidebar {
+  border-right: 1px solid var(--line);
+}
+```
+
+Key CSS variables include `--accent`, `--brand`, `--bg`, `--side-bg`, `--panel`, `--ink`, `--soft`, `--line`, `--code-bg`, `--code-ink`, `--display`, `--body`, `--mono`, `--side-w`, and `--toc-w`.
+
+## 404 page
+
+Doco generates a `404.html` page automatically so static hosts such as GitHub Pages or Cloudflare Pages can serve it for missing routes. To customize its content, add a `_404.md` file at the root of your documentation folder (it is excluded from the sidebar and search index).

@@ -162,3 +162,47 @@ func TestPageWithoutOptionalSettings(t *testing.T) {
 	lacks(t, page, "og:image", `class="announcement"`, `class="cta"`, "icons.css", "--accent: #f", "<summary>")
 	contains(t, page, "/assets/doco/logo.png", "https://github.com/paganotoni/doco")
 }
+
+func TestNotFoundPage(t *testing.T) {
+	t.Run("default 404 page is generated and excluded from search", func(t *testing.T) {
+		dst := generate(t, map[string]string{"index.md": "Home"})
+		notFound := readFile(t, dst, "404.html")
+		contains(t, notFound, "<h1>Page not found</h1>", `href="/"`)
+		lacks(t, notFound, `id="copy-page"`, `class="toc"`)
+
+		index := readFile(t, dst, "index.json")
+		lacks(t, index, "404.html", "Page not found")
+	})
+
+	t.Run("custom _404.md overrides the default", func(t *testing.T) {
+		dst := generate(t, map[string]string{
+			"index.md": "Home",
+			"_404.md":  "---\ntitle: Lost in space\n---\nNothing here.\n",
+		})
+		notFound := readFile(t, dst, "404.html")
+		contains(t, notFound, "<h1>Lost in space</h1>", "<p>Nothing here.</p>")
+		lacks(t, readFile(t, dst, "index.json"), "Lost in space")
+	})
+}
+
+func TestAccessibilityLandmarks(t *testing.T) {
+	page := readFile(t, generate(t, map[string]string{"index.md": "Home"}), "index.html")
+	contains(t, page,
+		`<a class="skip-link" href="#main-content">Skip to content</a>`,
+		`<nav aria-label="Primary">`,
+		`<aside class="side" id="sidebar" aria-label="Sidebar">`,
+		`<main id="main-content" tabindex="-1">`,
+		`aria-pressed="false"`,
+		`aria-live="polite"`,
+		`rel="noopener noreferrer"`,
+	)
+}
+
+func TestCustomStyles(t *testing.T) {
+	dst := generate(t, map[string]string{
+		"index.md":   "Home",
+		"styles.css": ":root { --bg: #fffef8; }\n#sidebar { border-right: 2px solid var(--line); }\n",
+	})
+	contains(t, readFile(t, dst, "index.html"), `--bg: #fffef8;`, `#sidebar { border-right: 2px solid var(--line); }`)
+	contains(t, readFile(t, dst, "404.html"), `--bg: #fffef8;`)
+}
