@@ -2,6 +2,7 @@ package internal
 
 import (
 	"bytes"
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -81,6 +82,7 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 			Link        string
 
 			Markdown []byte
+			Source   string
 			Style    template.CSS
 			JS       template.JS
 
@@ -98,9 +100,14 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 				JS:     docoJS,
 
 				Title:       doc.Title,
-				SectionName: doc.section.Name,
+				SectionName: v.Name,
 				Markdown:    doc.markdown,
+				Source:      "# " + doc.Title + "\n\n" + doc.Source(),
 				Link:        doc.Link(),
+
+				// Pages without their own values use the site ones
+				Description: cmp.Or(doc.description, conf.Description),
+				Keywords:    cmp.Or(doc.keywords, conf.Keywords),
 			}
 
 			if doc.next != nil {
@@ -131,6 +138,11 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 	err = copyDir(filepath.Join(srcFolder, "assets"), filepath.Join(destination, "assets"))
 	if err != nil {
 		return fmt.Errorf("error copying assets: %w", err)
+	}
+
+	err = writeBundled(destination, conf)
+	if err != nil {
+		return fmt.Errorf("error writing doco assets: %w", err)
 	}
 
 	// Generating the site index file to be used by the search.

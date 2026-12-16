@@ -24,6 +24,7 @@ func TestInitialize(t *testing.T) {
 		"index.md",
 		"getting_started.md",
 		"assets/logo.png",
+		"assets/logo-dark.png",
 		"assets/favicon.png",
 		"assets/preview.png",
 		"_meta.md",

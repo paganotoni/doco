@@ -1,255 +1,268 @@
-String.prototype.interpolate = function (params) {
-  const names = Object.keys(params);
-  const vals = Object.values(params);
-  return new Function(...names, `return \`${this}\`;`)(...vals);
-};
+// Doco JS functionality
+const $ = (selector) => document.querySelector(selector);
 
-// Doco JS functionallity
+const element = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+function copy(text, button) {
+  const label = button.dataset.label || button.textContent;
+  button.dataset.label = label;
+
+  const done = (message) => {
+    button.textContent = message;
+    setTimeout(() => (button.textContent = label), 1500);
+  };
+
+  if (!navigator.clipboard) return done("Copy failed");
+  navigator.clipboard.writeText(text).then(
+    () => done("Copied"),
+    () => done("Copy failed"),
+  );
+}
+
 let doco = {
-  formatCode: function () {
-    // Add highligthing to the code blocks
-    hljs.highlightAll();
+  formatCode() {
+    document.querySelectorAll("#htmlcontainer pre").forEach((pre) => {
+      const code = pre.querySelector("code") || pre;
+      const lang = (code.className.match(/language-([\w+-]+)/) || [])[1] || "";
+      // Shell prompts are not part of the command being copied
+      const text = code.textContent.replace(/^\$ +/gm, "");
 
-    document.querySelectorAll("pre").forEach((el) => {
-      let bt = document.createElement("button");
-      bt.classList.add("material-symbols-outlined", "absolute", "top-3", "right-2", "p-1.5", "bg-gray-50", "hover:bg-gray-100", "rounded");
-      const elementTextContent = el.textContent
-      bt.appendChild(document.createTextNode("content_copy"));
-      bt.addEventListener("click", () => {
-        navigator.clipboard.writeText(elementTextContent);
+      if (window.hljs && lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
 
-        // Add a notice that the code was copied
-        let notice = document.createElement("div");
-        notice.appendChild(document.createTextNode("Copied!"));
-        notice.classList.add("absolute","top-3","right-2","p-2","bg-gray-50","rounded","text-sm");
-        el.appendChild(notice);
+      const box = element("div", { className: "code" });
+      const button = element("button", { type: "button", textContent: "Copy" });
+      button.addEventListener("click", () => copy(text, button));
 
-        // Remove the notice after 1.5 seconds
-        setTimeout(() => {
-          notice.remove()
-        }, 1500);
-      });
-
-      el.appendChild(bt);
-
-
-      el.classList.add("relative");
+      pre.replaceWith(box);
+      box.append(element("span", { className: "lang", textContent: lang }), button, pre);
     });
   },
 
-  replaceYear: function () {
+  replaceYear() {
     // Replacing the $YEAR element with the current year
-    let copy = document.getElementById("copy");
-    copy.innerHTML = copy.innerHTML.replace("$YEAR", new Date().getFullYear());
+    const notice = $("#copy");
+    notice.textContent = notice.textContent.replace("$YEAR", new Date().getFullYear());
+  },
+
+  setupCopyPage() {
+    const button = $("#copy-page");
+    if (!button) return;
+
+    const source = $("#page-source").content.textContent;
+    button.addEventListener("click", () => copy(source, button));
+  },
+
+  setupTheme() {
+    $("#theme-button").addEventListener("click", () => {
+      const root = document.documentElement;
+      const dark = root.dataset.theme
+        ? root.dataset.theme === "dark"
+        : matchMedia("(prefers-color-scheme: dark)").matches;
+
+      root.dataset.theme = dark ? "light" : "dark";
+      try {
+        localStorage.setItem("doco-theme", root.dataset.theme);
+      } catch (e) {}
+    });
+  },
+
+  // "On this page", built from the second and third level headings
+  setupTOC() {
+    const lists = document.querySelectorAll(".toc");
+    if (lists.length === 0) return;
+
+    const headings = [...document.querySelectorAll("#htmlcontainer :is(h2, h3)")].filter((h) => h.id);
+    if (headings.length === 0) {
+      $(".subbar").classList.add("no-toc");
+      $("#toc-button").hidden = true;
+      return;
+    }
+
+    lists.forEach((list) => {
+      list.append(element("strong", { textContent: "On this page" }));
+      headings.forEach((heading) => {
+        const title = heading.cloneNode(true);
+        title.querySelectorAll(".heading-anchor").forEach((a) => a.remove());
+
+        list.append(
+          element("a", {
+            href: "#" + heading.id,
+            className: "d" + heading.tagName[1],
+            textContent: title.textContent.trim(),
+          }),
+        );
+      });
+    });
+
+    const mark = () => {
+      let current = headings[0];
+      headings.forEach((h) => {
+        if (h.getBoundingClientRect().top < 130) current = h;
+      });
+
+      document.querySelectorAll(".toc a").forEach((a) => {
+        a.classList.toggle("on", a.getAttribute("href") === "#" + current.id);
+      });
+    };
+
+    addEventListener("scroll", mark, { passive: true });
+    mark();
+
+    const button = $("#toc-button");
+    const panel = $("#toc-list");
+    const open = (value) => {
+      panel.hidden = !value;
+      button.setAttribute("aria-expanded", value);
+    };
+
+    button.addEventListener("click", () => open(panel.hidden));
+    panel.addEventListener("click", (e) => e.target.closest("a") && open(false));
+    addEventListener("keydown", (e) => e.key === "Escape" && open(false));
+  },
+
+  setupMobileMenu() {
+    const side = $("#sidebar");
+    const button = $("#menu-button");
+    const open = (value) => {
+      side.classList.toggle("open", value);
+      button.setAttribute("aria-expanded", value);
+    };
+
+    button.addEventListener("click", (e) => {
+      e.stopPropagation();
+      open(!side.classList.contains("open"));
+    });
+    document.addEventListener("click", (e) => !side.contains(e.target) && open(false));
+    addEventListener("keydown", (e) => e.key === "Escape" && open(false));
+  },
+
+  setupImages() {
+    const zoom = $("#zoom");
+    zoom.addEventListener("click", () => zoom.close());
+
+    document.querySelectorAll("#htmlcontainer img").forEach((image) => {
+      image.addEventListener("click", () => {
+        zoom.querySelector("img").src = image.src;
+        zoom.showModal();
+      });
+    });
   },
 
   search: {
-    tm: null,
-    lastQuery: "",
-    index: null, // The search index
-    setup: function () {
-      // Loading the index when the page it loaded so the search just uses it.
-      fetch("/index.json").then((response) => {
-        return response.json()
-      }).then((data) => {
-        doco.search.index = new Fuse(data, {
-          threshold: 0.8,
-          tokenize: false,
-          includeMatches: true,
-          maxPatternLength: 32,
-          minMatchCharLength: 1,
-          location: 80_000,
-          keys: ["content", "title", "section_name"],
-        });
-      }).catch((error) => {
-        console.error("Error:", error)
-      });
+    pages: [],
+    selected: 0,
 
-      // Search button toggles the search
-      document.querySelectorAll(".search-button").forEach((element) => {
-        element.addEventListener("click", doco.search.show);
-      });
+    setup() {
+      const dialog = $("#search");
+      const input = $("#search-input");
 
-      document.getElementById("search-overlay").addEventListener("click", doco.search.hide);
-      document.getElementById("close-search").addEventListener("click", doco.search.hide);
-      document.getElementById("search-input").addEventListener("keyup", (e) => {
-        doco.search.do(e.target.value)
-      });
+      // Loading the index when the page is loaded so the search just uses it.
+      fetch("/index.json")
+        .then((response) => response.json())
+        .then((data) => {
+          doco.search.pages = data;
+          if (dialog.open) doco.search.render(input.value);
+        })
+        .catch((error) => console.error("Error:", error));
 
-      // Up and down navigation.
-      document.addEventListener("keydown", () => {
-        let paletteVisible = document
-          .getElementById("search-palette")
-          .classList.contains("hidden");
+      const show = () => {
+        if (dialog.open) return;
+        input.value = "";
+        doco.search.render("");
+        dialog.showModal();
+        input.focus();
+      };
 
-        if (paletteVisible) {
-          return;
+      $("#search-button").addEventListener("click", show);
+      dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
+      input.addEventListener("input", () => doco.search.render(input.value));
+
+      input.addEventListener("keydown", (e) => {
+        const links = document.querySelectorAll("#search-results a");
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const step = e.key === "ArrowDown" ? 1 : -1;
+          doco.search.select(Math.max(0, Math.min(links.length - 1, doco.search.selected + step)));
         }
 
-        let selector = "#search-results li.selected";
-        let quickLinksVisisble = document.querySelector("#search-quick-actions").classList.contains("hidden");
-        if (!quickLinksVisisble) {
-          selector = "#search-quick-actions li.selected";
+        if (e.key === "Enter" && links[doco.search.selected]) {
+          e.preventDefault();
+          links[doco.search.selected].click();
+          dialog.close();
         }
+      });
 
-        // get the current selected element
-        let selected = document.querySelector(selector);
-        if (selected == null) {
-          return;
+      // CMD+k or CTRL+k
+      addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          show();
         }
+      });
+    },
 
-        // on arrow down move the selected element down
-        if (event.keyCode == 40) {
-          let next = selected.nextElementSibling;
-          if (next == null) {
-            return;
+    render(value) {
+      const query = value.trim().toLowerCase();
+      const results = $("#search-results");
+
+      const hits = doco.search.pages
+        .map((page) => ({
+          page,
+          at: query ? page.content.toLowerCase().indexOf(query) : -1,
+          inTitle: page.title.toLowerCase().includes(query),
+        }))
+        .filter((hit) => !query || hit.inTitle || hit.at >= 0);
+
+      // Title matches go first
+      if (query) hits.sort((a, b) => b.inTitle - a.inTitle);
+
+      results.replaceChildren(
+        ...hits.map(({ page, at }) => {
+          const link = element("a", { href: "/" + page.link });
+          link.append(element("b", { textContent: page.title }), " ");
+          link.append(element("small", { textContent: page.section }));
+
+          if (at >= 0) {
+            const end = at + query.length;
+            const snippet = element("small");
+            snippet.append(
+              (at > 40 ? "…" : "") + page.content.slice(Math.max(0, at - 40), at),
+              element("mark", { textContent: page.content.slice(at, end) }),
+              page.content.slice(end, end + 60) + "…",
+            );
+            link.append(snippet);
           }
 
-          selected.classList.remove("selected");
-          next.classList.add("selected");
-          next.scrollIntoView(false);
-        }
+          const item = element("li");
+          item.append(link);
+          return item;
+        }),
+      );
 
-        // on arrow up move the selected element up
-        if (event.keyCode == 38) {
-          let prev = selected.previousElementSibling;
-          if (prev == null) {
-            return;
-          }
-
-          selected.classList.remove("selected");
-          prev.classList.add("selected");
-          prev.scrollIntoView(false);
-        }
-
-        // on enter navigate to the selected element
-        if (event.keyCode == 13) {
-          let selected = document.querySelector("#search-results li.selected a");
-          if (selected == null) {
-            return;
-          }
-
-          window.location = selected.href;
-        }
-      });
-
-      //Esc and CMD+k toggle
-      document.addEventListener("keydown", (e) => {
-        // Close search on ESC
-        if (e.code === 'Escape') {
-          doco.search.hide();
-          // hide image container
-          imageContainer.classList.add("hidden");
-        }
-
-        // CMD+k or CTRL+k
-        if ((e.key === 'K' || e.key === 'k') && (e.metaKey || e.ctrlKey)) {
-            doco.search.show();
-        }
-      });
-
-    },
-
-    show: function () {
-      document.getElementById("search-palette").classList.remove("hidden");
-      document.getElementById("search-input").focus();
-    },
-    hide: function () {
-      document.getElementById("search-palette").classList.add("hidden");
-    },
-
-    populateResults: function (result) {
-      var template = document.getElementById("search-result-template").innerHTML;
-      document.getElementById("search-results").innerHTML = "";
-
-      result.forEach((value, index) => {
-        if (value.item.title == null) {
-          return;
-        }
-
-        const output = template.interpolate({
-          key: index,
-          title: value.item.title,
-          link: value.item.link,
-          // selecting the first one
-          selected: index == 0 ? "selected" : "",
-        });
-
-        document.getElementById("search-results").innerHTML += output;
-      });
-    },
-
-    do: function(searchQuery) {
-      if (searchQuery.length == 0) {
-        document.getElementById("search-no-results").classList.add("hidden");
-        document.getElementById("search-results").classList.add("hidden");
-        document.getElementById("search-quick-actions").classList.remove("hidden");
-
-        return;
+      if (hits.length === 0 && query) {
+        results.append(element("li", { className: "empty", textContent: "No pages match. Try a shorter word." }));
       }
 
-      if (searchQuery == doco.search.lastQuery) {
-        return;
-      }
+      doco.search.select(0);
+    },
 
-      doco.search.lastQuery = searchQuery;
-      if (doco.search.tm != null) {
-        clearTimeout(doco.search.tm);
-      }
-
-      doco.search.tm = setTimeout(() => {
-        var result = doco.search.index.search(searchQuery);
-
-        // hide the quick actions
-        document.getElementById("search-quick-actions").classList.add("hidden");
-
-        if (result.length == 0) {
-          document.getElementById("search-no-results").classList.remove("hidden");
-          document.getElementById("search-results").classList.add("hidden");
-          return;
-        }
-
-        document.getElementById("search-no-results").classList.add("hidden");
-        document.getElementById("search-results").classList.remove("hidden");
-
-        doco.search.populateResults(result);
-      }, 400);
+    select(index) {
+      doco.search.selected = index;
+      document.querySelectorAll("#search-results a").forEach((link, i) => {
+        link.classList.toggle("selected", i === index);
+        if (i === index) link.scrollIntoView({ block: "nearest" });
+      });
     },
   },
-
-  setupImages: function () {
-    let imageContainer = document.querySelector("#zoomed-image-overlay");
-    imageContainer.addEventListener("click", () => {
-      imageContainer.classList.add("hidden");
-    });
-
-    let zoomables = document.querySelectorAll("#htmlcontainer img");
-    zoomables.forEach((zoomable) => {
-      zoomable.classList.add("cursor-zoom-in");
-      zoomable.addEventListener("click", () => {
-        imageContainer.classList.remove("hidden");
-        imageContainer.querySelector("img").src = zoomable.src;
-      });
-    });
-  },
-
-  setupMobileMenu: function () {
-    // Adding the mobile menu toggle
-    let toggles = document.querySelectorAll(".toggle-mobile-nav");
-    toggles.forEach((toggle) => {
-      toggle.addEventListener("click", () => {
-        document.getElementById("mobile-menu").classList.toggle("hidden");
-        document.querySelector("body").classList.toggle("overflow-hidden");
-      });
-    });
-  },
-}
+};
 
 document.addEventListener("DOMContentLoaded", () => {
-  doco.search.setup();
-
-  doco.formatCode();
   doco.replaceYear();
-  doco.setupImages();
+  doco.formatCode();
+  doco.setupCopyPage();
+  doco.setupTheme();
+  doco.setupTOC();
   doco.setupMobileMenu();
+  doco.setupImages();
+  doco.search.setup();
 });

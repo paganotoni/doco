@@ -5,11 +5,18 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark/parser"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
+)
+
+var (
+	frontMatter   = regexp.MustCompile(`(?s)^\s*---\n.*?\n---(\n|$)`)
+	markdownLink  = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
+	markdownMarks = regexp.MustCompile("(?m)^\\s*(#{1,6}|>)\\s|[*`]")
 )
 
 // NewDocument takes the path of a document and its content
@@ -90,19 +97,18 @@ func (doc document) String() string {
 	)
 }
 
-func (doc document) Tokens() (tokens []string) {
-	r := map[string]bool{}
+// Source is the markdown of the document without its front matter.
+func (doc document) Source() string {
+	return strings.TrimSpace(frontMatter.ReplaceAllString(string(doc.markdown), ""))
+}
 
-	for _, v := range strings.Fields(string(doc.markdown)) {
-		if r[v] {
-			continue
-		}
+// Text is the content of the document as a single line of plain text,
+// used by the search.
+func (doc document) Text() string {
+	text := markdownLink.ReplaceAllString(doc.Source(), "$1")
+	text = markdownMarks.ReplaceAllString(text, "")
 
-		r[v] = true
-		tokens = append(tokens, v)
-	}
-
-	return tokens
+	return strings.Join(strings.Fields(text), " ")
 }
 
 func (doc document) Link() string {
