@@ -26,7 +26,7 @@ func TestBuild(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		for _, file := range []string{"index.html", "getting_started.html", "index.json", "assets/logo.png"} {
+		for _, file := range []string{"index.html", "index.md", "getting_started.html", "getting_started.md", "llms.txt", "llms-full.txt", "index.json", "assets/logo.png"} {
 			if _, err := os.Stat(filepath.Join(public, file)); err != nil {
 				t.Errorf("expected %s: %v", file, err)
 			}

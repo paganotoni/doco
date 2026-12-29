@@ -101,6 +101,15 @@ func (doc document) Source() string {
 	return strings.TrimSpace(frontMatter.ReplaceAllString(string(doc.markdown), ""))
 }
 
+// FullMarkdown returns the document as standalone markdown with its title heading.
+func (doc document) FullMarkdown() string {
+	source := doc.Source()
+	if source == "" {
+		return "# " + doc.Title + "\n"
+	}
+	return "# " + doc.Title + "\n\n" + source + "\n"
+}
+
 // Text is the content of the document as a single line of plain text,
 // used by the search.
 func (doc document) Text() string {
@@ -114,6 +123,14 @@ func (doc document) Link() string {
 	return path.Join(
 		doc.section.path,
 		strings.TrimSuffix(doc.filename, ".md")+".html",
+	)
+}
+
+// MarkdownLink returns the relative path to the generated markdown mirror.
+func (doc document) MarkdownLink() string {
+	return path.Join(
+		doc.section.path,
+		strings.TrimSuffix(doc.filename, ".md")+".md",
 	)
 }
 
