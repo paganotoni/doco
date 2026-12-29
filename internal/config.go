@@ -2,10 +2,39 @@ package internal
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+var safeColor = regexp.MustCompile(`^(?:#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]+)$`)
+
+func sanitizeColor(s string) string {
+	s = strings.TrimSpace(s)
+	if !safeColor.MatchString(s) {
+		return ""
+	}
+	return s
+}
+
+func sanitizeURL(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	u, err := url.Parse(s)
+	if err != nil {
+		return ""
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "", "http", "https", "mailto":
+		return s
+	default:
+		return ""
+	}
+}
 
 const (
 	// metafile is the name of the file that contains the
@@ -90,25 +119,25 @@ func parseConfig(content []byte) (siteConfig, error) {
 
 	// Parse basic configuration
 	c.Name = def(meta["name"], defaultName)
-	c.URL = strings.TrimRight(def(meta["url"], ""), "/")
+	c.URL = strings.TrimRight(sanitizeURL(def(meta["url"], "")), "/")
 	c.Description = def(meta["description"], defaultDescription)
 	c.Keywords = def(meta["keywords"], defaultKeywords)
 	c.Copy = def(meta["copy"], defaultCopy)
-	c.Github = def(meta["github"], defaultGithub)
-	c.Favicon = def(meta["favicon"], "")
-	c.OGImage = def(meta["ogimage"], "")
+	c.Github = sanitizeURL(def(meta["github"], defaultGithub))
+	c.Favicon = sanitizeURL(def(meta["favicon"], ""))
+	c.OGImage = sanitizeURL(def(meta["ogimage"], ""))
 
 	// Parse logo configuration
 	if logo, ok := meta["logo"].(map[string]any); ok {
-		c.Logo.ImageSrc = def(logo["src"], "")
-		c.Logo.Link = def(logo["link"], "")
-		c.Logo.DarkImageSrc = def(logo["dark_src"], "")
+		c.Logo.ImageSrc = sanitizeURL(def(logo["src"], ""))
+		c.Logo.Link = sanitizeURL(def(logo["link"], ""))
+		c.Logo.DarkImageSrc = sanitizeURL(def(logo["dark_src"], ""))
 	}
 
 	c.RootTitle = def(meta["root_title"], "")
 
 	if theme, ok := meta["theme"].(map[string]any); ok {
-		c.ThemeColor = def(theme["color"], "")
+		c.ThemeColor = sanitizeColor(def(theme["color"], ""))
 	}
 
 	if enabled, ok := meta["copy_page"].(bool); ok {
@@ -126,13 +155,13 @@ func parseConfig(content []byte) (siteConfig, error) {
 	// Parse the top bar button
 	if cta, ok := meta["cta"].(map[string]any); ok {
 		c.CTA.Text = def(cta["text"], "")
-		c.CTA.Link = def(cta["link"], "")
+		c.CTA.Link = sanitizeURL(def(cta["link"], ""))
 	}
 
 	// Parse announcement configuration
 	if announcement, ok := meta["announcement"].(map[string]any); ok {
 		c.Announcement.Text = def(announcement["text"], "")
-		c.Announcement.Link = def(announcement["link"], "")
+		c.Announcement.Link = sanitizeURL(def(announcement["link"], ""))
 	}
 
 	// Parse quick links
@@ -141,7 +170,7 @@ func parseConfig(content []byte) (siteConfig, error) {
 			if l, ok := v.(map[string]any); ok {
 				c.QuickLinks = append(c.QuickLinks, Link{
 					Text: def(l["text"], ""),
-					Link: def(l["link"], ""),
+					Link: sanitizeURL(def(l["link"], "")),
 					Icon: def(l["icon"], ""),
 				})
 			}
@@ -154,7 +183,7 @@ func parseConfig(content []byte) (siteConfig, error) {
 			if l, ok := v.(map[string]any); ok {
 				c.ExternalLinks = append(c.ExternalLinks, Link{
 					Text: def(l["text"], ""),
-					Link: def(l["link"], ""),
+					Link: sanitizeURL(def(l["link"], "")),
 				})
 			}
 		}
