@@ -2,6 +2,7 @@
 # Name of the website, is used on the pages description and
 # In the meta tags.
 name: Doco
+url: "https://doco.sh"
 description: "Doco is a CLI tool to generate static documentation websites from markdown files."
 keywords: "keywords,for,seo"
 ogimage: "/assets/og.png"
