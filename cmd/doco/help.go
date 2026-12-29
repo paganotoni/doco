@@ -19,12 +19,10 @@ Commands
 `
 
 // Run the help command
-func printHelp(w io.Writer) error {
+func printHelp(w io.Writer) {
 	fmt.Fprint(w, help)
 	fmt.Fprintf(w, "\nOptions:\n")
 	flag.VisitAll(func(f *flag.Flag) {
 		fmt.Fprintf(w, "  --%s\t%s\n", f.Name, f.Usage)
 	})
-
-	return nil
 }

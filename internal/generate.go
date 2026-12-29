@@ -55,7 +55,6 @@ type docData struct {
 	Site   *site
 
 	Title        string
-	SectionName  string
 	Description  string
 	Keywords     string
 	Link         string
@@ -109,11 +108,10 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 				CustomStyle: customStyle,
 				JS:          docoJS,
 
-				Title:       doc.Title,
-				SectionName: v.Name,
-				Markdown:    doc.markdown,
-				Source:      strings.TrimSuffix(doc.FullMarkdown(), "\n"),
-				Link:        doc.Link(),
+				Title:    doc.Title,
+				Markdown: doc.markdown,
+				Source:   strings.TrimSuffix(doc.FullMarkdown(), "\n"),
+				Link:     doc.Link(),
 
 				// Pages without their own values use the site ones
 				Description: cmp.Or(doc.description, conf.Description),
