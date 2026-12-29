@@ -17,8 +17,6 @@ func knownBug(t *testing.T, reason string) {
 }
 
 func TestNewProjectHasNoBrokenImages(t *testing.T) {
-	knownBug(t, "init copies index.md but not the banner it shows")
-
 	docs := newProject(t)
 	for _, name := range []string{"index.md", "getting_started.md"} {
 		content, err := os.ReadFile(filepath.Join(docs, name))

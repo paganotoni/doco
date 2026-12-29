@@ -6,15 +6,16 @@ import (
 	yaml "go.yaml.in/yaml/v4"
 )
 
+var metaFrontMatter = regexp.MustCompile("(?s)^---\r?\n(.*?)\r?\n---(?:\r?\n|$)")
+
 func parseMeta(doc []byte) (t map[string]interface{}, err error) {
-	// Extracting the YAML front matter froim the markdown document
-	rg := regexp.MustCompile(`(?s)^---\n(.*?)\n---\n`)
-	m := rg.FindSubmatch(doc)
+	// Extracting the YAML front matter from the markdown document
+	m := metaFrontMatter.FindSubmatch(doc)
 	if len(m) < 2 {
 		return nil, nil
 	}
 
-	err = yaml.Unmarshal([]byte(m[1]), &t)
+	err = yaml.Unmarshal(m[1], &t)
 	if err != nil {
 		return nil, err
 	}

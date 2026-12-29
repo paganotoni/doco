@@ -29,6 +29,21 @@ func watch(docsFolder, dstFolder string) {
 	}
 	defer watcher.Close()
 
+	addDir := func(root string) error {
+		return filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+			if err != nil {
+				return err
+			}
+			if !info.IsDir() {
+				return nil
+			}
+			if isFileInDirectory(p, dstFolder) || isInFolder(".git", p) || isInFolder("node_modules", p) {
+				return filepath.SkipDir
+			}
+			return watcher.Add(p)
+		})
+	}
+
 	// Start listening for events.
 	go func() {
 		for {
@@ -40,10 +55,19 @@ func watch(docsFolder, dstFolder string) {
 
 				// Ignoring changes in destination folder.
 				if isFileInDirectory(event.Name, dstFolder) {
-					return
+					continue
 				}
 
-				build(docsFolder, dstFolder)
+				if event.Has(fsnotify.Create) {
+					if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+						_ = addDir(event.Name)
+					}
+				}
+
+				if err := build(docsFolder, dstFolder); err != nil {
+					log.Println("> ERROR:", err)
+					continue
+				}
 				log.Println(">", event.Name, "changed, documentation rebuilt.")
 
 			case err, ok := <-watcher.Errors:
@@ -55,29 +79,8 @@ func watch(docsFolder, dstFolder string) {
 		}
 	}()
 
-	// add the folder and its subfolders to the watcher by
-	// walking the folder.
-	err = filepath.Walk(docsFolder, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if isInFolder(".git", path) {
-			return nil
-		}
-
-		if isInFolder("node_modules", path) {
-			return nil
-		}
-
-		err = watcher.Add(path)
-		if err != nil {
-			return err
-		}
-
-		return nil
-	})
-	if err != nil {
+	// Add the folder and its subfolders to the watcher.
+	if err := addDir(docsFolder); err != nil {
 		log.Fatal(err)
 	}
 
@@ -191,7 +194,6 @@ func acceptsMarkdown(accept string) bool {
 
 // check if a file path is within a directory
 func isFileInDirectory(filePath, directory string) bool {
-	// Convert both paths to absolute paths
 	absFile, err := filepath.Abs(filePath)
 	if err != nil {
 		return false
@@ -201,8 +203,11 @@ func isFileInDirectory(filePath, directory string) bool {
 		return false
 	}
 
-	// Use filepath.HasPrefix to check if the file is in the directory
-	return strings.HasPrefix(absFile, absDir)
+	rel, err := filepath.Rel(absDir, absFile)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }
 
 // Check if a file path contains .git in its path components

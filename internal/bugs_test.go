@@ -8,8 +8,6 @@ import (
 )
 
 func TestHorizontalRuleKeepsContent(t *testing.T) {
-	knownBug(t, "a page without front matter loses the text before its second ---")
-
 	got := string(htmlFromMarkdown([]byte("Before\n\n---\n\nMiddle\n\n---\n\nAfter\n")))
 	contains(t, got, "Before", "Middle", "After")
 }
@@ -28,17 +26,26 @@ func TestFolderArgumentSpelling(t *testing.T) {
 }
 
 func TestReadmeIsIgnored(t *testing.T) {
-	knownBug(t, "README.md is compared with the full path, so it is published")
-
 	s, _ := load(t, project(t, map[string]string{"a.md": "", "README.md": ""}))
 	if got, want := outline(s), []string{": A"}; !slices.Equal(got, want) {
 		t.Errorf("expected %q, got %q", want, got)
 	}
 }
 
-func TestFoldersWithTheSameName(t *testing.T) {
-	knownBug(t, "folders with the same name are merged and get wrong links")
+func TestCustomIgnoreConfig(t *testing.T) {
+	s, _ := load(t, project(t, map[string]string{
+		"_meta.md":        "---\nname: Test\nindex: -1\nignore:\n  - secret.md\n  - guides/draft.md\n---\n",
+		"a.md":            "",
+		"secret.md":       "",
+		"guides/ok.md":    "",
+		"guides/draft.md": "",
+	}))
+	if got, want := outline(s), []string{": A", "Guides: Ok"}; !slices.Equal(got, want) {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+}
 
+func TestFoldersWithTheSameName(t *testing.T) {
 	s, _ := load(t, project(t, map[string]string{"api/guides/a.md": "", "web/guides/b.md": ""}))
 
 	links := []string{}
@@ -53,8 +60,6 @@ func TestFoldersWithTheSameName(t *testing.T) {
 }
 
 func TestWindowsLineEndings(t *testing.T) {
-	knownBug(t, "front matter with CRLF line endings is not read")
-
 	doc, err := NewDocument("a.md", []byte("---\r\ntitle: Windows\r\n---\r\nBody\r\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -65,8 +70,6 @@ func TestWindowsLineEndings(t *testing.T) {
 }
 
 func TestManyPagesKeepTheirOrder(t *testing.T) {
-	knownBug(t, "pages without an index are scrambled when there are many")
-
 	files, want := map[string]string{}, []string{}
 	for i := range 40 {
 		name := fmt.Sprintf("page%02d", i)

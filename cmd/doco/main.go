@@ -29,33 +29,33 @@ func main() {
 		fmt.Printf("No command specified %s\n", args)
 		fmt.Println("--------")
 		printHelp(os.Stdout)
-
-		return
+		os.Exit(1)
 	}
 
 	switch args[0] {
 	case "build":
-		err := build(docsFolder, dstFolder)
-		if err != nil {
+		if err := build(docsFolder, dstFolder); err != nil {
 			fmt.Println("ERROR:", err)
+			os.Exit(1)
 		}
 
 	case "init":
-		err := initialize(docsFolder, os.Stdout)
-		if err != nil {
+		if err := initialize(docsFolder, os.Stdout); err != nil {
 			fmt.Println("ERROR:", err)
+			os.Exit(1)
 		}
 
 		fmt.Println("Initialized docs folder")
 	case "serve":
 		if err := build(docsFolder, dstFolder); err != nil {
 			fmt.Println("ERROR:", err)
-			return
+			os.Exit(1)
 		}
 
 		go watch(docsFolder, dstFolder)
 		if err := serve(dstFolder); err != nil {
 			fmt.Println("ERROR:", err)
+			os.Exit(1)
 		}
 	case "help":
 		printHelp(os.Stdout)
@@ -63,5 +63,6 @@ func main() {
 		fmt.Printf("Unknown command %s\n", args[0])
 		fmt.Println("--------")
 		printHelp(os.Stdout)
+		os.Exit(1)
 	}
 }

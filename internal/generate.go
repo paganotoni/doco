@@ -140,7 +140,7 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 				return err
 			}
 
-			f := filepath.Join(destination, filepath.FromSlash(doc.FileName()))
+			f := filepath.Join(destination, filepath.FromSlash(doc.Link()))
 			err = os.WriteFile(f, bb.Bytes(), 0o644)
 			if err != nil {
 				return err
@@ -185,6 +185,7 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 	if err != nil {
 		return fmt.Errorf("error generating search index: %w", err)
 	}
+	defer f.Close()
 
 	encoder := json.NewEncoder(f)
 	err = encoder.Encode(s.SearchData())
@@ -291,17 +292,11 @@ func copyDir(src string, dst string) error {
 // this is useful for the content of the page
 // to be generated.
 func htmlFromMarkdown(m []byte) template.HTML {
-	// Remove the front matter meta from the markdown
-	content := string(m)
-	content = strings.Replace(content, "---", "", 1)
-	c := strings.Index(string(content), "---")
-	if c != -1 {
-		content = content[c+3:]
-	}
+	content := frontMatter.ReplaceAll(m, nil)
 
 	// Convert the markdown to html
 	var buf bytes.Buffer
-	if err := mparser.Convert([]byte(content), &buf); err != nil {
+	if err := mparser.Convert(content, &buf); err != nil {
 		return template.HTML("")
 	}
 
