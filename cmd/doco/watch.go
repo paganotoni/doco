@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -9,13 +10,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"github.com/fsnotify/fsnotify"
+	"time"
 )
 
-var ignoreFolders = []string{
-	"node_modules",
-	".git",
+type fileStamp struct {
+	modTime int64
+	size    int64
 }
 
 // watch a folder for changes and rebuild the documentation
@@ -23,69 +23,81 @@ var ignoreFolders = []string{
 func watch(docsFolder, dstFolder string) {
 	log.Println("> 👀 Watching for changes in", docsFolder)
 
-	watcher, err := fsnotify.NewWatcher()
+	prev, err := snapshotDir(docsFolder, dstFolder)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer watcher.Close()
 
-	addDir := func(root string) error {
-		return filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
-			if err != nil {
-				return err
-			}
-			if !info.IsDir() {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		next, err := snapshotDir(docsFolder, dstFolder)
+		if err != nil {
+			log.Println("error:", err)
+			continue
+		}
+
+		changed, ok := diffSnapshots(prev, next)
+		if !ok {
+			continue
+		}
+		prev = next
+
+		if err := build(docsFolder, dstFolder); err != nil {
+			log.Println("> ERROR:", err)
+			continue
+		}
+		log.Println(">", changed, "changed, documentation rebuilt.")
+	}
+}
+
+func snapshotDir(docsFolder, dstFolder string) (map[string]fileStamp, error) {
+	snap := make(map[string]fileStamp)
+	err := filepath.WalkDir(docsFolder, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
 				return nil
 			}
+			return err
+		}
+		if d.IsDir() {
 			if isFileInDirectory(p, dstFolder) || isInFolder(".git", p) || isInFolder("node_modules", p) {
 				return filepath.SkipDir
 			}
-			return watcher.Add(p)
-		})
-	}
-
-	// Start listening for events.
-	go func() {
-		for {
-			select {
-			case event, ok := <-watcher.Events:
-				if !ok {
-					return
-				}
-
-				// Ignoring changes in destination folder.
-				if isFileInDirectory(event.Name, dstFolder) {
-					continue
-				}
-
-				if event.Has(fsnotify.Create) {
-					if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
-						_ = addDir(event.Name)
-					}
-				}
-
-				if err := build(docsFolder, dstFolder); err != nil {
-					log.Println("> ERROR:", err)
-					continue
-				}
-				log.Println(">", event.Name, "changed, documentation rebuilt.")
-
-			case err, ok := <-watcher.Errors:
-				if !ok {
-					return
-				}
-				log.Println("error:", err)
-			}
+			return nil
 		}
-	}()
+		if isFileInDirectory(p, dstFolder) {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		snap[p] = fileStamp{
+			modTime: info.ModTime().UnixNano(),
+			size:    info.Size(),
+		}
+		return nil
+	})
+	return snap, err
+}
 
-	// Add the folder and its subfolders to the watcher.
-	if err := addDir(docsFolder); err != nil {
-		log.Fatal(err)
+func diffSnapshots(prev, next map[string]fileStamp) (string, bool) {
+	for p, stamp := range next {
+		if old, ok := prev[p]; !ok || old != stamp {
+			return p, true
+		}
 	}
-
-	// Block main goroutine forever.
-	<-make(chan struct{})
+	for p := range prev {
+		if _, ok := next[p]; !ok {
+			return p, true
+		}
+	}
+	return "", false
 }
 
 // Serve the public folder

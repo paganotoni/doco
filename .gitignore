@@ -2,3 +2,5 @@
 public/
 bin/
 .idea/
+tests/node_modules/
+tests/.e2e/
