@@ -21,18 +21,19 @@ func initialize(folder string, stdout io.Writer) error {
 	// Create folder
 	err = os.Mkdir(folder, 0755)
 	if err != nil {
-		return fmt.Errorf("error creating the folder: err")
+		return fmt.Errorf("error creating the folder: %w", err)
 	}
 
 	// Create assets folder
 	err = os.Mkdir(filepath.Join(folder, "assets"), 0755)
 	if err != nil {
-		return fmt.Errorf("error creating the folder: err")
+		return fmt.Errorf("error creating the folder: %w", err)
 	}
 
 	files := []string{
 		"index.md",
 		"getting_started.md",
+		"assets/banner.png",
 		"assets/logo.png",
 		"assets/logo-dark.png",
 		"assets/favicon.png",
@@ -41,30 +42,35 @@ func initialize(folder string, stdout io.Writer) error {
 	}
 
 	for _, v := range files {
-		// The starter configuration differs from the one of doco's own site
-		source := v
-		if v == "_meta.md" {
-			source = "_init_meta.md"
+		if err := copyInitFile(folder, v); err != nil {
+			return err
 		}
+	}
 
-		f, err := docs.InitFiles.Open(source)
-		if err != nil {
-			return fmt.Errorf("error opening file %s: %w", v, err)
-		}
-		defer f.Close()
+	return nil
+}
 
-		// Create file
-		file, err := os.Create(filepath.Join(folder, filepath.FromSlash(v)))
-		if err != nil {
-			return fmt.Errorf("error creating file %s: %w", v, err)
-		}
-		defer file.Close()
+func copyInitFile(folder, name string) error {
+	// The starter configuration differs from the one of doco's own site
+	source := name
+	if name == "_meta.md" {
+		source = "_init_meta.md"
+	}
 
-		// Copy content
-		_, err = io.Copy(file, f)
-		if err != nil {
-			return fmt.Errorf("error copying file %s: %w", v, err)
-		}
+	f, err := docs.InitFiles.Open(source)
+	if err != nil {
+		return fmt.Errorf("error opening file %s: %w", name, err)
+	}
+	defer f.Close()
+
+	file, err := os.Create(filepath.Join(folder, filepath.FromSlash(name)))
+	if err != nil {
+		return fmt.Errorf("error creating file %s: %w", name, err)
+	}
+	defer file.Close()
+
+	if _, err := io.Copy(file, f); err != nil {
+		return fmt.Errorf("error copying file %s: %w", name, err)
 	}
 
 	return nil

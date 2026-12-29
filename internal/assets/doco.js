@@ -172,23 +172,31 @@ let doco = {
   search: {
     pages: [],
     selected: 0,
+    loading: null,
 
-    setup() {
-      const dialog = $("#search");
-      const input = $("#search-input");
-
-      // Loading the index when the page is loaded so the search just uses it.
-      fetch("/index.json")
+    load(dialog, input) {
+      if (this.loading) return this.loading;
+      this.loading = fetch("/index.json")
         .then((response) => response.json())
         .then((data) => {
           doco.search.pages = data;
           if (dialog.open) doco.search.render(input.value);
         })
-        .catch((error) => console.error("Error:", error));
+        .catch((error) => {
+          this.loading = null;
+          console.error("Error:", error);
+        });
+      return this.loading;
+    },
+
+    setup() {
+      const dialog = $("#search");
+      const input = $("#search-input");
 
       const show = () => {
         if (dialog.open) return;
         input.value = "";
+        doco.search.load(dialog, input);
         doco.search.render("");
         dialog.showModal();
         input.focus();

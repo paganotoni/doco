@@ -1,17 +1,13 @@
 package internal
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
-
-	"github.com/yuin/goldmark/parser"
 )
 
 // Reads the folder and returns the parsed site with all the documents
@@ -32,25 +28,20 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 			return nil
 		}
 
-		if slices.Contains(conf.Ignore, p) {
-			return nil
-		}
-
-		f, err := os.Open(p)
-		if err != nil {
-			return err
-		}
-
-		bb, err := io.ReadAll(f)
-		if err != nil {
-			return err
-		}
-
 		rel, err := filepath.Rel(folder, p)
 		if err != nil {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
+
+		if slices.Contains(conf.Ignore, filepath.Base(p)) || slices.Contains(conf.Ignore, rel) {
+			return nil
+		}
+
+		bb, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
 
 		doc, err := NewDocument(rel, bb)
 		if err != nil {
@@ -64,20 +55,8 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 	for i, v := range site.Sections {
 		metaFile := filepath.Join(folder, filepath.FromSlash(v.path), "_meta.md")
 
-		f, err := os.Open(metaFile)
+		bb, err := os.ReadFile(metaFile)
 		if err == nil {
-			bb, err := io.ReadAll(f)
-			if err != nil {
-				continue
-			}
-
-			// Parse the metadata and apply it to the document
-			var buf bytes.Buffer
-			context := parser.NewContext()
-			if err := mparser.Convert(bb, &buf, parser.WithContext(context)); err != nil {
-				continue
-			}
-
 			meta, err := parseMeta(bb)
 			if err != nil {
 				continue
@@ -99,12 +78,15 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 		}
 	}
 
-	// Sort site secitons by index
-	sort.Sort(site.Sections)
+	// Sort site sections by index, preserving walk order for ties
+	sort.Stable(site.Sections)
 
-	// Sort documents
+	// Sort documents, preserving walk order for ties, and rebind section pointers
 	for i := range site.Sections {
-		sort.Sort(site.Sections[i].Documents)
+		sort.Stable(site.Sections[i].Documents)
+		for j := range site.Sections[i].Documents {
+			site.Sections[i].Documents[j].section = &site.Sections[i]
+		}
 	}
 
 	// Adding next and previous to documents
@@ -184,15 +166,13 @@ func (s *site) Add(docPath string, doc document) error {
 		secName = ""
 	}
 
-	for i, v := range s.Sections {
-		if v.Name != secName {
+	for i := range s.Sections {
+		if s.Sections[i].path != dir {
 			continue
 		}
 
-		doc.section = &v
-		v.Documents = append(v.Documents, doc)
-		s.Sections[i] = v
-
+		doc.section = &s.Sections[i]
+		s.Sections[i].Documents = append(s.Sections[i].Documents, doc)
 		return nil
 	}
 
@@ -201,10 +181,13 @@ func (s *site) Add(docPath string, doc document) error {
 		path: dir,
 	}
 
-	doc.section = &sec
 	sec.Documents = append(sec.Documents, doc)
-
 	s.Sections = append(s.Sections, sec)
+	for i := range s.Sections {
+		for j := range s.Sections[i].Documents {
+			s.Sections[i].Documents[j].section = &s.Sections[i]
+		}
+	}
 	return nil
 }
 

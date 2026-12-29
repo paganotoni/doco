@@ -1,14 +1,10 @@
 package internal
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/yuin/goldmark/parser"
 )
 
 const (
@@ -67,13 +63,7 @@ type Link struct {
 
 // loadConfigFile reads the configuration file from the given folder
 func loadConfigFile(folder string) ([]byte, error) {
-	file, err := os.Open(filepath.Join(folder, metafile))
-	if err != nil {
-		return nil, fmt.Errorf("failed to open config file: %w", err)
-	}
-	defer file.Close()
-
-	content, err := io.ReadAll(file)
+	content, err := os.ReadFile(filepath.Join(folder, metafile))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
@@ -84,13 +74,6 @@ func loadConfigFile(folder string) ([]byte, error) {
 // parseConfig parses the configuration from the given content
 func parseConfig(content []byte) (siteConfig, error) {
 	var c siteConfig
-
-	// Parse the metadata and apply it to the document
-	var buf bytes.Buffer
-	context := parser.NewContext()
-	if err := mparser.Convert(content, &buf, parser.WithContext(context)); err != nil {
-		return c, fmt.Errorf("failed to convert markdown: %w", err)
-	}
 
 	meta, err := parseMeta(content)
 	if err != nil {
@@ -173,6 +156,15 @@ func parseConfig(content []byte) (siteConfig, error) {
 					Text: def(l["text"], ""),
 					Link: def(l["link"], ""),
 				})
+			}
+		}
+	}
+
+	// Parse ignore patterns
+	if ignore, ok := meta["ignore"].([]any); ok {
+		for _, v := range ignore {
+			if s, ok := v.(string); ok && s != "" {
+				c.Ignore = append(c.Ignore, s)
 			}
 		}
 	}

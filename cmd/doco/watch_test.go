@@ -16,6 +16,9 @@ func TestIsFileInDirectory(t *testing.T) {
 	if isFileInDirectory("docs/a.md", "public") {
 		t.Error("expected the file not to be in the directory")
 	}
+	if isFileInDirectory("public2/a.html", "public") {
+		t.Error("expected sibling prefix directory not to match")
+	}
 }
 
 func TestIsInFolder(t *testing.T) {
@@ -75,8 +78,6 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("watches folders created later", func(t *testing.T) {
-		knownBug(t, "only the folders that exist when watching starts are watched")
-
 		docs, public := newProject(t), filepath.Join(t.TempDir(), "public")
 		startWatch(t, docs, public)
 		source, built := filepath.Join(docs, "index.md"), filepath.Join(public, "index.html")
@@ -97,8 +98,6 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("keeps watching with the output inside docs", func(t *testing.T) {
-		knownBug(t, "a change in the output folder ends the watcher")
-
 		docs := newProject(t)
 		public := filepath.Join(docs, "public")
 		if err := build(docs, public); err != nil {

@@ -1,19 +1,16 @@
 package internal
 
 import (
-	"bytes"
 	"fmt"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode"
-
-	"github.com/yuin/goldmark/parser"
 )
 
 var (
-	frontMatter   = regexp.MustCompile(`(?s)^\s*---\n.*?\n---(\n|$)`)
+	frontMatter   = regexp.MustCompile("(?s)^\\s*---\r?\n.*?\r?\n---(\r?\n|$)")
 	markdownLink  = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
 	markdownMarks = regexp.MustCompile("(?m)^\\s*(#{1,6}|>)\\s|[*`]")
 )
@@ -21,13 +18,6 @@ var (
 // NewDocument takes the path of a document and its content
 // and returns a parsed document with the metadata applied.
 func NewDocument(path string, content []byte) (document, error) {
-	// Parse the metadata and apply it to the document
-	var buf bytes.Buffer
-	context := parser.NewContext()
-	if err := mparser.Convert(content, &buf, parser.WithContext(context)); err != nil {
-		return document{}, err
-	}
-
 	meta, err := parseMeta(content)
 	if err != nil {
 		return document{}, err
@@ -131,13 +121,6 @@ func (doc document) MarkdownLink() string {
 	return path.Join(
 		doc.section.path,
 		strings.TrimSuffix(doc.filename, ".md")+".md",
-	)
-}
-
-func (doc document) FileName() string {
-	return path.Join(
-		doc.section.path,
-		strings.TrimSuffix(doc.filename, ".md")+".html",
 	)
 }
 
