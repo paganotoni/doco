@@ -1,0 +1,51 @@
+name: Fuzz
+
+on:
+  schedule:
+    # Weekly on Sundays at 04:00 UTC
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: "Duration per fuzz target (e.g. 30s, 1m)"
+        default: "30s"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pkg: ./internal
+            target: FuzzParseMeta
+          - pkg: ./internal
+            target: FuzzParseConfig
+          - pkg: ./internal
+            target: FuzzDocumentAndRender
+          - pkg: ./internal
+            target: FuzzRenderPage
+          - pkg: ./internal
+            target: FuzzGenerateSite
+          - pkg: ./cmd/doco
+            target: FuzzAcceptsMarkdown
+          - pkg: ./cmd/doco
+            target: FuzzPathHelpers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Run ${{ matrix.target }}
+        run: go test -fuzz=^${{ matrix.target }}$ -fuzztime=${{ inputs.fuzztime || '30s' }} ${{ matrix.pkg }}
+      - name: Upload failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-corpus-${{ matrix.target }}
+          path: ${{ matrix.pkg }}/testdata/fuzz
+          if-no-files-found: ignore
