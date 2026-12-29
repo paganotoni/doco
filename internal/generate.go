@@ -54,11 +54,12 @@ type docData struct {
 	Config siteConfig
 	Site   *site
 
-	Title       string
-	SectionName string
-	Description string
-	Keywords    string
-	Link        string
+	Title        string
+	SectionName  string
+	Description  string
+	Keywords     string
+	Link         string
+	MarkdownLink string
 
 	Markdown    []byte
 	Source      string
@@ -111,12 +112,16 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 				Title:       doc.Title,
 				SectionName: v.Name,
 				Markdown:    doc.markdown,
-				Source:      "# " + doc.Title + "\n\n" + doc.Source(),
+				Source:      strings.TrimSuffix(doc.FullMarkdown(), "\n"),
 				Link:        doc.Link(),
 
 				// Pages without their own values use the site ones
 				Description: cmp.Or(doc.description, conf.Description),
 				Keywords:    cmp.Or(doc.keywords, conf.Keywords),
+			}
+
+			if !conf.DisableLLMs {
+				d.MarkdownLink = doc.MarkdownLink()
 			}
 
 			if doc.next != nil {
@@ -140,7 +145,24 @@ func Generate(srcFolder, destination string, s *site, conf siteConfig) error {
 			if err != nil {
 				return err
 			}
+
+			if !conf.DisableLLMs {
+				mdPath := filepath.Join(destination, filepath.FromSlash(doc.MarkdownLink()))
+				if err := os.WriteFile(mdPath, []byte(doc.FullMarkdown()), 0o644); err != nil {
+					return err
+				}
+			}
 		}
+	}
+
+	if !conf.DisableLLMs {
+		if err := generateLLMs(destination, s, conf); err != nil {
+			return fmt.Errorf("error generating llms files: %w", err)
+		}
+	}
+
+	if err := generateSitemap(destination, s, conf); err != nil {
+		return fmt.Errorf("error generating sitemap: %w", err)
 	}
 
 	if err := generateNotFound(srcFolder, destination, s, conf, customStyle); err != nil {

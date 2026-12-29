@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/yuin/goldmark/parser"
 )
@@ -26,6 +27,7 @@ const (
 // siteConfig represents the configuration of the site
 type siteConfig struct {
 	Name        string
+	URL         string // Base URL of the site (e.g. https://doco.sh), optional
 	Favicon     string
 	Description string
 	Keywords    string
@@ -36,9 +38,10 @@ type siteConfig struct {
 	RootTitle  string
 	ThemeColor string // Accent color, empty means the default
 
-	// Page features, both are enabled by default
+	// Page and AI features, enabled by default
 	DisableCopyPage bool
 	DisableTOC      bool
+	DisableLLMs     bool
 
 	CTA           Link // Button shown in the top bar
 	Logo          Link
@@ -104,6 +107,7 @@ func parseConfig(content []byte) (siteConfig, error) {
 
 	// Parse basic configuration
 	c.Name = def(meta["name"], defaultName)
+	c.URL = strings.TrimRight(def(meta["url"], ""), "/")
 	c.Description = def(meta["description"], defaultDescription)
 	c.Keywords = def(meta["keywords"], defaultKeywords)
 	c.Copy = def(meta["copy"], defaultCopy)
@@ -130,6 +134,10 @@ func parseConfig(content []byte) (siteConfig, error) {
 
 	if enabled, ok := meta["toc"].(bool); ok {
 		c.DisableTOC = !enabled
+	}
+
+	if enabled, ok := meta["llms"].(bool); ok {
+		c.DisableLLMs = !enabled
 	}
 
 	// Parse the top bar button
@@ -175,6 +183,16 @@ func parseConfig(content []byte) (siteConfig, error) {
 	}
 
 	return c, nil
+}
+
+// pageURL returns the absolute URL for rel when URL is configured, or a
+// root-relative path otherwise.
+func (c siteConfig) pageURL(rel string) string {
+	rel = strings.TrimPrefix(rel, "/")
+	if c.URL != "" {
+		return c.URL + "/" + rel
+	}
+	return "/" + rel
 }
 
 // ReadConfig parses the _meta.md file and returns the config for the site.

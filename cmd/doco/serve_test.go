@@ -52,6 +52,9 @@ func TestServe(t *testing.T) {
 	}{
 		{"/", "text/html", "<title>", 200},
 		{"/getting_started.html", "text/html", "Getting Started", 200},
+		{"/getting_started.md", "text/markdown", "# Getting Started", 200},
+		{"/llms.txt", "text/plain", "# Doco", 200},
+		{"/llms-full.txt", "text/plain", "# Getting Started", 200},
 		{"/index.json", "application/json", `"link":"index.html"`, 200},
 		{"/assets/doco/fonts.css", "text/css", "@font-face", 200},
 		{"/assets/doco/highlight.min.js", "text/javascript", "hljs", 200},
@@ -71,6 +74,63 @@ func TestServe(t *testing.T) {
 		if !strings.Contains(body, c.contains) {
 			t.Errorf("%s: expected the body to contain %q", c.path, c.contains)
 		}
+	}
+}
+
+func TestServeMarkdownNegotiation(t *testing.T) {
+	docs, public := newProject(t), filepath.Join(t.TempDir(), "public")
+	if err := build(docs, public); err != nil {
+		t.Fatal(err)
+	}
+	url := startServer(t, public)
+
+	fetch := func(path, accept string) (int, http.Header, string) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, url+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if accept != "" {
+			req.Header.Set("Accept", accept)
+		}
+		client := http.Client{Timeout: time.Second}
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.StatusCode, res.Header, string(body)
+	}
+
+	for _, c := range []struct {
+		name, path, accept, wantType, contains string
+		wantStatus                             int
+	}{
+		{"root prefers markdown", "/", "text/markdown", "text/markdown", "# ", 200},
+		{"page prefers markdown", "/getting_started.html", "text/markdown, text/html;q=0.8", "text/markdown", "# Getting Started", 200},
+		{"html preferred over markdown", "/getting_started.html", "text/html, text/markdown;q=0.5", "text/html", "<title>", 200},
+		{"browser accept gets html", "/getting_started.html", "text/html,application/xhtml+xml,*/*;q=0.8", "text/html", "<title>", 200},
+		{"missing page stays 404", "/missing.html", "text/markdown", "text/html", "Page not found", 404},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			status, headers, body := fetch(c.path, c.accept)
+			if status != c.wantStatus {
+				t.Errorf("expected status %d, got %d", c.wantStatus, status)
+			}
+			if ct := headers.Get("Content-Type"); !strings.HasPrefix(ct, c.wantType) {
+				t.Errorf("expected Content-Type %s, got %s", c.wantType, ct)
+			}
+			if c.wantStatus == 200 && !strings.Contains(headers.Get("Vary"), "Accept") {
+				t.Errorf("expected Vary: Accept header, got %q", headers.Get("Vary"))
+			}
+			if !strings.Contains(body, c.contains) {
+				t.Errorf("expected body to contain %q, got %q", c.contains, body)
+			}
+		})
 	}
 }
 

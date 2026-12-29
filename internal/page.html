@@ -6,6 +6,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="{{.Description}}">
         <meta name="keywords" content="{{.Keywords}}">
+        {{- if ne .MarkdownLink "" }}
+        <link rel="alternate" type="text/markdown" href="/{{.MarkdownLink}}">
+        {{- end }}
         {{- if ne .Config.OGImage "" }}
         <meta property="og:title" content="{{.Config.Name}} - {{.Title}}">
         <meta property="og:description" content="{{.Description}}">

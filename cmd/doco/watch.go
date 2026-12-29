@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/fsnotify/fsnotify"
@@ -97,10 +98,28 @@ func serve(dstFolder string) error {
 
 // serveOn serves the folder on the listener until it is closed.
 func serveOn(listener net.Listener, dstFolder string) error {
-	fs := http.FileServer(http.Dir(dstFolder))
+	dir := http.Dir(dstFolder)
+	fs := http.FileServer(dir)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cleaned := path.Clean("/" + r.URL.Path)
-		f, err := http.Dir(dstFolder).Open(cleaned)
+
+		if mdPath, ok := markdownCandidate(cleaned); ok {
+			if mdFile, err := dir.Open(mdPath); err == nil {
+				stat, statErr := mdFile.Stat()
+				if statErr == nil && !stat.IsDir() {
+					w.Header().Add("Vary", "Accept")
+					if acceptsMarkdown(r.Header.Get("Accept")) {
+						defer mdFile.Close()
+						w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+						http.ServeContent(w, r, stat.Name(), stat.ModTime(), mdFile)
+						return
+					}
+				}
+				mdFile.Close()
+			}
+		}
+
+		f, err := dir.Open(cleaned)
 		if err != nil {
 			if os.IsNotExist(err) {
 				if page, readErr := os.ReadFile(filepath.Join(dstFolder, "404.html")); readErr == nil {
@@ -114,10 +133,60 @@ func serveOn(listener net.Listener, dstFolder string) error {
 			f.Close()
 		}
 
+		if strings.HasSuffix(cleaned, ".md") {
+			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		}
+
 		fs.ServeHTTP(w, r)
 	})
 
 	return http.Serve(listener, handler)
+}
+
+func markdownCandidate(cleaned string) (string, bool) {
+	if cleaned == "/" {
+		return "/index.md", true
+	}
+	if strings.HasSuffix(cleaned, ".html") {
+		return strings.TrimSuffix(cleaned, ".html") + ".md", true
+	}
+	return "", false
+}
+
+// acceptsMarkdown reports whether an HTTP Accept header explicitly requests
+// text/markdown with a quality at least as high as text/html.
+func acceptsMarkdown(accept string) bool {
+	if accept == "" {
+		return false
+	}
+
+	var mdQ, htmlQ float64
+	for part := range strings.SplitSeq(accept, ",") {
+		fields := strings.Split(strings.TrimSpace(part), ";")
+		mediaType := strings.ToLower(strings.TrimSpace(fields[0]))
+		if mediaType != "text/markdown" && mediaType != "text/html" {
+			continue
+		}
+
+		q := 1.0
+		for _, param := range fields[1:] {
+			k, v, ok := strings.Cut(strings.TrimSpace(param), "=")
+			if ok && strings.EqualFold(strings.TrimSpace(k), "q") {
+				if parsed, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+					q = parsed
+				}
+			}
+		}
+
+		if mediaType == "text/markdown" && q > mdQ {
+			mdQ = q
+		}
+		if mediaType == "text/html" && q > htmlQ {
+			htmlQ = q
+		}
+	}
+
+	return mdQ > 0 && mdQ >= htmlQ
 }
 
 // check if a file path is within a directory

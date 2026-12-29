@@ -155,10 +155,12 @@ func (s *site) SearchData() []map[string]any {
 	for _, sec := range s.Sections {
 		for _, doc := range sec.Documents {
 			result = append(result, map[string]any{
-				"title":   doc.Title,
-				"section": sec.Name,
-				"link":    doc.Link(),
-				"content": doc.Text(),
+				"title":       doc.Title,
+				"section":     sec.Name,
+				"link":        doc.Link(),
+				"markdown":    doc.MarkdownLink(),
+				"description": doc.description,
+				"content":     doc.Text(),
 			})
 		}
 	}
