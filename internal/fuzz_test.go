@@ -114,9 +114,7 @@ func FuzzRenderPage(f *testing.F) {
 		}
 
 		s := &site{}
-		if err := s.Add("page.md", doc); err != nil {
-			return
-		}
+		s.Add("page.md", doc)
 		d := docData{
 			Config:       conf,
 			Site:         s,

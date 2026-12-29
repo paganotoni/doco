@@ -7,15 +7,6 @@ import (
 	"testing"
 )
 
-// knownBug skips a test describing behaviour that doesn't work yet. Run with
-// DOCO_KNOWN_BUGS=1 to see the failures.
-func knownBug(t *testing.T, reason string) {
-	t.Helper()
-	if os.Getenv("DOCO_KNOWN_BUGS") == "" {
-		t.Skip("known bug: " + reason)
-	}
-}
-
 func TestNewProjectHasNoBrokenImages(t *testing.T) {
 	docs := newProject(t)
 	for _, name := range []string{"index.md", "getting_started.md"} {

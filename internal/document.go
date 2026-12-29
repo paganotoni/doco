@@ -1,7 +1,6 @@
 package internal
 
 import (
-	"fmt"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -77,13 +76,6 @@ type document struct {
 
 	prev *document
 	next *document
-}
-
-func (doc document) String() string {
-	return fmt.Sprintf(
-		"Document: %s",
-		strings.Join([]string{strings.TrimSpace(doc.section.Name), doc.Title}, " - "),
-	)
 }
 
 // Source is the markdown of the document without its front matter.

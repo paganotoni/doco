@@ -4,7 +4,7 @@
 name: Doco
 description: "Doco is a CLI tool to generate static documentation websites from markdown files."
 keywords: "keywords,for,seo"
-ogimage: "/assets/og.png"
+# ogimage: "/assets/og.png"
 
 # Index defines where the pages in the root will be positioned.
 index: -1
@@ -43,11 +43,6 @@ quick_links:
     link: "https://github.com/paganotoni/doco"
     icon: "code"
 
-
-# CTA button shows on the top right of the site.
-# cta:
-#  text: "Star on Github"
-#  link: "https://github.com/paganotoni/doco"
 
 # Shows on each of the documentation pages
 # $YEAR is replaced with the current year.

@@ -136,9 +136,7 @@ func TestAddNormalizesWindowsPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Add(`guides\intro.md`, doc); err != nil {
-		t.Fatal(err)
-	}
+	s.Add(`guides\intro.md`, doc)
 	if got := s.Documents()[0].Link(); got != "guides/intro.html" {
 		t.Errorf("expected link guides/intro.html, got %q", got)
 	}

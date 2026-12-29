@@ -48,7 +48,8 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 			return fmt.Errorf("error parsing %v: %w", rel, err)
 		}
 
-		return site.Add(rel, doc)
+		site.Add(rel, doc)
+		return nil
 	})
 
 	// Adding indexes to the sections
@@ -108,8 +109,6 @@ func NewSite(folder string, conf siteConfig) (*site, error) {
 // it contains all the sections and documents
 // that are used to generate the static html files.
 type site struct {
-	Name string
-
 	Sections sections
 }
 
@@ -121,15 +120,6 @@ func (s *site) Documents() (docs []*document) {
 	}
 
 	return docs
-}
-
-func (s *site) String() string {
-	pp := "Site: \n"
-	for _, sec := range s.Sections {
-		pp += "   Section: " + sec.String()
-	}
-
-	return pp
 }
 
 func (s *site) SearchData() []map[string]any {
@@ -150,7 +140,7 @@ func (s *site) SearchData() []map[string]any {
 	return result
 }
 
-func (s *site) Add(docPath string, doc document) error {
+func (s *site) Add(docPath string, doc document) {
 	docPath = filepath.ToSlash(strings.ReplaceAll(docPath, `\`, "/"))
 	dir := path.Dir(docPath)
 
@@ -173,7 +163,7 @@ func (s *site) Add(docPath string, doc document) error {
 
 		doc.section = &s.Sections[i]
 		s.Sections[i].Documents = append(s.Sections[i].Documents, doc)
-		return nil
+		return
 	}
 
 	sec := section{
@@ -188,7 +178,6 @@ func (s *site) Add(docPath string, doc document) error {
 			s.Sections[i].Documents[j].section = &s.Sections[i]
 		}
 	}
-	return nil
 }
 
 // A section is a group of documents that are in the same folder.
@@ -209,15 +198,6 @@ func (s section) Contains(link string) bool {
 	return slices.ContainsFunc(s.Documents, func(d document) bool {
 		return d.Link() == link
 	})
-}
-
-func (s *section) String() string {
-	pp := s.Name + "\n"
-	for _, doc := range s.Documents {
-		pp += "      " + doc.String() + "\n"
-	}
-
-	return pp
 }
 
 type sections []section
